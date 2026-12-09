@@ -134,6 +134,48 @@
 							"values": [
 								"2026-09-15"
 							]
+						},
+						{
+							"key": "PBI_ENGAGEMENTS",
+							"values": [
+								"2"
+							]
+						},
+						{
+							"key": "PBI_ENGAGEMENT_1_ORG",
+							"values": [
+								"5560004755"
+							]
+						},
+						{
+							"key": "PBI_ENGAGEMENT_1_NAME",
+							"values": [
+								"Hamnkrogen AB"
+							]
+						},
+						{
+							"key": "PBI_ENGAGEMENT_1_ROLES",
+							"values": [
+								"Styrelseledamot"
+							]
+						},
+						{
+							"key": "PBI_ENGAGEMENT_2_ORG",
+							"values": [
+								"5567890123"
+							]
+						},
+						{
+							"key": "PBI_ENGAGEMENT_2_NAME",
+							"values": [
+								"Lind Fastigheter AB"
+							]
+						},
+						{
+							"key": "PBI_ENGAGEMENT_2_ROLES",
+							"values": [
+								"Verkställande direktör"
+							]
 						}
 					]
 				}

@@ -116,7 +116,27 @@
 									"testType": "Stadigvarande serveringstillstånd till allmänheten",
 									"testedAt": "2026-09-15",
 									"comment": ""
-								}
+								},
+								"knowledgeTests": [
+									{
+										"statusLabel": "Godkänt",
+										"testType": "Stadigvarande serveringstillstånd till allmänheten",
+										"testedAt": "2026-09-15",
+										"comment": ""
+									}
+								]
+							}
+						],
+						"investigatedCompanies": [
+							{
+								"name": "Hamnkrogen AB",
+								"orgNumber": "556000-4755",
+								"connection": "Maria Lind, Styrelseledamot"
+							},
+							{
+								"name": "Lind Fastigheter AB",
+								"orgNumber": "556789-0123",
+								"connection": "Maria Lind, Verkställande direktör"
 							}
 						],
 						"statements": [
