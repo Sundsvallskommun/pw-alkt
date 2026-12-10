@@ -1,5 +1,6 @@
 package se.sundsvall.alkt.businesslogic.worker;
 
+import java.util.Optional;
 import org.camunda.bpm.client.spring.annotation.ExternalTaskSubscription;
 import org.camunda.bpm.client.task.ExternalTask;
 import org.camunda.bpm.client.task.ExternalTaskService;
@@ -44,7 +45,8 @@ public class AssignRestaurantNumberWorker extends AbstractTaskWorker {
 			logInfo("Errand {} has restaurant number {} written to its decision", sanitizeForLogging(errandId), sanitizeForLogging(restaurantNumber));
 		}
 
-		return running(externalTask).withLogMessage("Restaurant number '%s' %s%s".formatted(restaurantNumber, assigned ? "assigned" : "was already assigned",
-			recorded ? ", written to the decision" : ""));
+		return running(externalTask).withLogMessage("Restaurant number '%s' %s%s".formatted(restaurantNumber,
+			Optional.of("assigned").filter(text -> assigned).orElse("was already assigned"),
+			Optional.of(", written to the decision").filter(text -> recorded).orElse("")));
 	}
 }

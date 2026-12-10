@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,6 +37,7 @@ import se.sundsvall.alkt.service.model.RestaurantNumbersBeforeCreate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import static java.util.stream.Collectors.joining;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -708,7 +710,7 @@ class RestaurantNumberServiceTest {
 
 	/** The JSON parameter of a decision whose premises has a name, a full address and the fields given. */
 	private static JsonNode premises(final String... fields) {
-		final var extra = fields.length == 0 ? "" : ", " + String.join(", ", fields);
+		final var extra = Stream.of(fields).map(", "::concat).collect(joining());
 		return json("""
 			{ "premises": { "name": "Harrys Pub", "address": { "street": "Storgatan 33", "postalCode": "852 30", "city": "Sundsvall" }%s } }
 			""".formatted(extra));

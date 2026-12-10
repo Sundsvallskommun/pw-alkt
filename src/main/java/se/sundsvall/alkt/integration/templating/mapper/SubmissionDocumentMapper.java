@@ -91,7 +91,7 @@ public final class SubmissionDocumentMapper {
 		final var name = Optional.ofNullable(stakeholder.getOrganizationName()).filter(not(String::isBlank))
 			.orElseGet(() -> joinNonBlank(" ", stakeholder.getFirstName(), stakeholder.getLastName()));
 		final var nameEntry = new GroupEntry("Namn", name);
-		final var legalIdEntry = new GroupEntry(STAKEHOLDER_TYPE_PRIVATE.equals(stakeholder.getExternalIdType()) ? "Personnummer" : "Organisationsnummer",
+		final var legalIdEntry = new GroupEntry(Optional.of("Personnummer").filter(label -> STAKEHOLDER_TYPE_PRIVATE.equals(stakeholder.getExternalIdType())).orElse("Organisationsnummer"),
 			Optional.ofNullable(stakeholder.getExternalId()).map(legalIds::get).orElse(null));
 		final var addressEntry = new GroupEntry("Adress",
 			joinNonBlank(SEPARATOR, stakeholder.getCareOf(), stakeholder.getAddress(), joinNonBlank(" ", stakeholder.getZipCode(), stakeholder.getCity())));

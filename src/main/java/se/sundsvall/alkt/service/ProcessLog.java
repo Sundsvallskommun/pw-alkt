@@ -100,7 +100,7 @@ public class ProcessLog {
 	 * same task. The time of the failure goes into the id, since the attempt count starts over when Cockpit sets retries.
 	 */
 	public ProcessActivity taskFailed(final ExternalTask externalTask, final Outcome outcome, final String technicalMessage) {
-		final var severity = outcome == Outcome.FAILED ? SEVERITY_ERROR : SEVERITY_WARN;
+		final var severity = Optional.of(SEVERITY_ERROR).filter(level -> outcome == Outcome.FAILED).orElse(SEVERITY_WARN);
 		final var errorCode = switch (outcome) {
 			case FAILED -> ERROR_CODE_INCIDENT;
 			case SKIPPED -> ERROR_CODE_SKIPPED;

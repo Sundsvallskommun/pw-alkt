@@ -49,9 +49,9 @@ public class TenantAwareAutoDeployment {
 		}
 
 		ofNullable(deployments.getProcesses()).orElse(emptyList()).forEach(processArchive -> {
-			deployResources(processArchive, getResources(isNull(processArchive.bpmnResourcePattern()) ? DEFAULT_PATTERN_PREFIX + FILETYPE_BPMN : processArchive.bpmnResourcePattern()), FILETYPE_BPMN);
-			deployResources(processArchive, getResources(isNull(processArchive.dmnResourcePattern()) ? DEFAULT_PATTERN_PREFIX + FILETYPE_DMN : processArchive.dmnResourcePattern()), FILETYPE_DMN);
-			deployResources(processArchive, getResources(isNull(processArchive.formResourcePattern()) ? DEFAULT_PATTERN_PREFIX + FILETYPE_FORM : processArchive.formResourcePattern()), FILETYPE_FORM);
+			deployResources(processArchive, getResources(ofNullable(processArchive.bpmnResourcePattern()).orElse(DEFAULT_PATTERN_PREFIX + FILETYPE_BPMN)), FILETYPE_BPMN);
+			deployResources(processArchive, getResources(ofNullable(processArchive.dmnResourcePattern()).orElse(DEFAULT_PATTERN_PREFIX + FILETYPE_DMN)), FILETYPE_DMN);
+			deployResources(processArchive, getResources(ofNullable(processArchive.formResourcePattern()).orElse(DEFAULT_PATTERN_PREFIX + FILETYPE_FORM)), FILETYPE_FORM);
 		});
 	}
 

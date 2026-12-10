@@ -5,6 +5,7 @@ import org.camunda.bpm.client.task.ExternalTaskService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
@@ -58,10 +59,11 @@ class NotifyCustomerWorkerTest {
 	private NotifyCustomerWorker worker;
 
 	@ParameterizedTest
-	@ValueSource(booleans = {
-		true, false
+	@CsvSource(delimiter = '|', quoteCharacter = '"', value = {
+		"true|Message 'processing-started' sent",
+		"false|Message 'processing-started' already sent, not sent again"
 	})
-	void sendsTheMessageNamedByTheStep(final boolean sent) {
+	void sendsTheMessageNamedByTheStep(final boolean sent, final String logMessage) {
 		when(externalTaskMock.getVariable(INPUT_PARAMETER_MESSAGE)).thenReturn(MESSAGE);
 		when(externalTaskMock.getVariable(PROCESS_VARIABLE_MUNICIPALITY_ID)).thenReturn(MUNICIPALITY_ID);
 		when(externalTaskMock.getVariable(PROCESS_VARIABLE_NAMESPACE)).thenReturn(NAMESPACE);
@@ -72,7 +74,7 @@ class NotifyCustomerWorkerTest {
 		final var result = worker.executeBusinessLogic(externalTaskMock, externalTaskServiceMock);
 
 		assertThat(result).isEqualTo(ProcessStateReport.running(ACTIVITY_ID, null)
-			.withLogMessage(sent ? "Message '%s' sent".formatted(MESSAGE) : "Message '%s' already sent, not sent again".formatted(MESSAGE)));
+			.withLogMessage(logMessage));
 		verify(customerMessageServiceMock).sendMessage(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, MESSAGE);
 		verifyNoInteractions(failureHandlerMock, processReportServiceMock);
 	}

@@ -220,7 +220,10 @@ public final class DecisionBasisMapper {
 		application.put("supplierAgreement", toChoice(form, schema, "hasSupplierAgreement"));
 		application.put("knowledgeBasis", personsOfInfluence.stream()
 			.flatMap(person -> toNumbered(person, KNOWLEDGE_TEST).values().stream())
-			.anyMatch(test -> KNOWLEDGE_TEST_APPROVED.equals(test.get(STATUS))) ? KNOWLEDGE_BASIS_APPROVED : "");
+			.filter(test -> KNOWLEDGE_TEST_APPROVED.equals(test.get(STATUS)))
+			.findAny()
+			.map(test -> KNOWLEDGE_BASIS_APPROVED)
+			.orElse(""));
 		application.put("responsibleStaff", form.path("responsibleServingStaff").values().stream()
 			.filter(JsonNode::isObject)
 			.map(staff -> Map.of(
@@ -322,13 +325,13 @@ public final class DecisionBasisMapper {
 	private static Optional<String> toDateRange(final JsonNode range) {
 		final var from = findText(range.path(FROM_DATE));
 		final var to = findText(range.path("toDate"));
-		return from.isEmpty() && to.isEmpty() ? Optional.empty() : Optional.of("%s – %s".formatted(from.orElse(""), to.orElse("")));
+		return from.or(() -> to).map(either -> "%s – %s".formatted(from.orElse(""), to.orElse("")));
 	}
 
 	private static Optional<String> toTimeRange(final JsonNode range) {
 		final var from = toClock(range.path("from"));
 		final var to = toClock(range.path("to"));
-		return from.isEmpty() && to.isEmpty() ? Optional.empty() : Optional.of("%s–%s".formatted(from.orElse(""), to.orElse("")));
+		return from.or(() -> to).map(either -> "%s–%s".formatted(from.orElse(""), to.orElse("")));
 	}
 
 	private static Optional<String> toClock(final JsonNode time) {
@@ -337,8 +340,9 @@ public final class DecisionBasisMapper {
 
 	private static String toAmount(final JsonNode amount) {
 		final var given = findText(amount).orElse("");
-		final var digits = StringUtils.deleteWhitespace(given);
-		return StringUtils.isNumeric(digits) && !digits.isEmpty() ? NumberFormat.getIntegerInstance(Locale.forLanguageTag("sv-SE")).format(new BigInteger(digits)) + " kr" : given;
+		return Optional.of(StringUtils.deleteWhitespace(given)).filter(StringUtils::isNumeric)
+			.map(digits -> NumberFormat.getIntegerInstance(Locale.forLanguageTag("sv-SE")).format(new BigInteger(digits)) + " kr")
+			.orElse(given);
 	}
 
 	private static String toChoice(final JsonNode form, final JsonNode schema, final String field) {
@@ -446,7 +450,9 @@ public final class DecisionBasisMapper {
 	}
 
 	private static String toHyphenatedIdentity(final String legalId) {
-		return legalId.length() > 4 && StringUtils.isNumeric(legalId) ? legalId.substring(0, legalId.length() - 4) + "-" + legalId.substring(legalId.length() - 4) : legalId;
+		return Optional.of(legalId).filter(id -> id.length() > 4 && StringUtils.isNumeric(id))
+			.map(id -> id.substring(0, id.length() - 4) + "-" + id.substring(id.length() - 4))
+			.orElse(legalId);
 	}
 
 	private static Map<String, Object> toStatement(final Statement statement, final Lookups lookups) {

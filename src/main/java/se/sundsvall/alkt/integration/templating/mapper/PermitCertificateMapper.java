@@ -112,7 +112,7 @@ public final class PermitCertificateMapper {
 		parameters.put("validityIndefinite", box(indefinite));
 		parameters.put("validityTemporary", box(temporary));
 		put(parameters, VALID_FROM, text(decision.path(VALID_FROM)));
-		put(parameters, "temporaryPeriod", temporary ? join(RANGE, text(salesPeriod.path("from")), text(salesPeriod.path("to"))) : Optional.empty());
+		put(parameters, "temporaryPeriod", Optional.of(salesPeriod).filter(period -> temporary).flatMap(period -> join(RANGE, text(period.path("from")), text(period.path("to")))));
 		putPlace(parameters, pointOfSale);
 		put(parameters, "premisesPropertyDesignation", text(pointOfSale.path("propertyDesignation")));
 		parameters.put("salesRetail", box(salesTypes.contains("RETAIL")));
@@ -162,7 +162,7 @@ public final class PermitCertificateMapper {
 		}
 		final var appliesTo = join(", ", text(period.path("audience")).map(AUDIENCES::get), text(period.path("location")).map(LOCATIONS::get),
 			text(period.path(DESCRIPTION)));
-		return dates.isPresent() ? join(" ", dates, appliesTo.map("(%s)"::formatted)) : appliesTo;
+		return dates.flatMap(range -> join(" ", dates, appliesTo.map("(%s)"::formatted))).or(() -> appliesTo);
 	}
 
 	/** "Allmänheten, inomhus: 11:00–01:00 (Fredag och lördag)", with what the hour has. */
@@ -170,7 +170,7 @@ public final class PermitCertificateMapper {
 		final var appliesTo = join(", ", text(hour.path("audience")).map(AUDIENCES::get), text(hour.path("location")).map(LOCATIONS::get));
 		final var time = join("–", text(hour.path("from")), text(hour.path("to")));
 		final var description = text(hour.path(DESCRIPTION));
-		final var what = time.isPresent() ? join(" ", time, description.map("(%s)"::formatted)) : description;
+		final var what = time.flatMap(range -> join(" ", time, description.map("(%s)"::formatted))).or(() -> description);
 		return what.map(value -> appliesTo.map(prefix -> "%s: %s".formatted(StringUtils.capitalize(prefix), value)).orElse(value));
 	}
 
