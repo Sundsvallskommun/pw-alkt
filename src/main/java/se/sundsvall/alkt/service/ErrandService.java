@@ -42,7 +42,7 @@ public class ErrandService {
 		if (!requiresCaseNumber(errand)) {
 			return CaseNumberCheck.NOT_NEEDED;
 		}
-		return findCaseNumber(errand).isPresent() ? CaseNumberCheck.PRESENT : CaseNumberCheck.MISSING;
+		return findCaseNumber(errand).map(caseNumber -> CaseNumberCheck.PRESENT).orElse(CaseNumberCheck.MISSING);
 	}
 
 	public boolean isCaseNumberRequired(final String municipalityId, final String namespace, final String errandId) {

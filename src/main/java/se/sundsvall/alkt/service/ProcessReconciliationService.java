@@ -144,7 +144,7 @@ public class ProcessReconciliationService {
 		resolveTarget(instance.getId(), instance.getProcessDefinitionKey(), null)
 			// An incident row is FAILED but not settled: the instance lived on and may since have been cancelled or terminated.
 			.ifPresent(target -> reportUnless(target, row -> isTerminal(row) && !isIncident(row),
-				() -> wasCancelled(instance) ? ended.atActivity(ACTIVITY_CANCEL_PROCESS) : ended));
+				() -> Optional.of(ended).filter(report -> wasCancelled(instance)).map(report -> report.atActivity(ACTIVITY_CANCEL_PROCESS)).orElse(ended)));
 	}
 
 	/** The row tells a cancelled process from one that ran to its end by this activity, so the settled report keeps it. */

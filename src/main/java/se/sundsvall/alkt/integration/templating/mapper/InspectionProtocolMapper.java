@@ -84,14 +84,12 @@ public final class InspectionProtocolMapper {
 
 	private static Map<String, String> toOrder(final String errandId, final List<Measure> places) {
 		final var order = new LinkedHashMap<String, String>();
-		var remarks = false;
 		for (final var place : places) {
 			final var suffix = Optional.ofNullable(place.getTitle()).map(PLACES::get)
 				.orElseThrow(() -> new NonRetryableException("Errand '%s' has an observation of the place '%s', which is not among the places of the inspection protocol in pw-alkt".formatted(errandId, place.getTitle())));
 			if (!RESULT_NOT_COMPLETED.equals(place.getResult())) {
 				continue;
 			}
-			remarks = true;
 			for (final var thing : Optional.ofNullable(place.getResultText()).orElse("").split("\\|")) {
 				if (thing.isBlank()) {
 					continue;
@@ -102,13 +100,15 @@ public final class InspectionProtocolMapper {
 				order.put("observation" + thing + suffix, MARK);
 			}
 		}
-		order.put(remarks ? "orderWithRemarks" : "orderWithoutRemarks", BOX_TICKED);
+		order.put(places.stream().filter(place -> RESULT_NOT_COMPLETED.equals(place.getResult())).findAny()
+			.map(place -> "orderWithRemarks")
+			.orElse("orderWithoutRemarks"), BOX_TICKED);
 		return order;
 	}
 
 	/** The texts of an answer, which is one text or, for a question with several choices, a list of them. */
 	private static List<String> textsOf(final JsonNode answer) {
-		return (answer.isArray() ? answer.values().stream() : Stream.of(answer))
+		return Optional.of(answer).filter(JsonNode::isArray).map(list -> list.values().stream()).orElseGet(() -> Stream.of(answer))
 			.map(JsonText::text)
 			.flatMap(Optional::stream)
 			.toList();
@@ -121,11 +121,12 @@ public final class InspectionProtocolMapper {
 
 	private static Map<String, String> toRow(final Measure measure) {
 		final var comment = Optional.ofNullable(measure.getDescription()).filter(StringUtils::isNotBlank)
-			.orElse(RESULT_NOT_APPLICABLE.equals(measure.getResult()) ? "Ej aktuellt" : "");
+			.or(() -> Optional.of("Ej aktuellt").filter(text -> RESULT_NOT_APPLICABLE.equals(measure.getResult())))
+			.orElse("");
 		return Map.of(
 			"title", Optional.ofNullable(measure.getTitle()).orElse(""),
-			"noRemark", RESULT_COMPLETED.equals(measure.getResult()) ? MARK : "",
-			"remark", RESULT_NOT_COMPLETED.equals(measure.getResult()) ? MARK : "",
+			"noRemark", Optional.of(MARK).filter(mark -> RESULT_COMPLETED.equals(measure.getResult())).orElse(""),
+			"remark", Optional.of(MARK).filter(mark -> RESULT_NOT_COMPLETED.equals(measure.getResult())).orElse(""),
 			"comment", comment);
 	}
 }

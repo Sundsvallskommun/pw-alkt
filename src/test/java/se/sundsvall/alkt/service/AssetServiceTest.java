@@ -1164,7 +1164,7 @@ class AssetServiceTest {
 	void updateAssetFailsWithoutRetryWhenTheErrandNamesNoAsset(final String assetId) {
 		when(supportManagementIntegrationMock.getCompletedDecision(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(Optional.of(approval()));
 		when(supportManagementIntegrationMock.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID))
-			.thenReturn(errandWithPermitHolder().parameters(List.of(new Parameter().key("assetId").values(assetId == null ? null : List.of(assetId)))));
+			.thenReturn(errandWithPermitHolder().parameters(List.of(new Parameter().key("assetId").values(Optional.ofNullable(assetId).map(List::of).orElse(null)))));
 
 		assertThatThrownBy(() -> assetService.updateAsset(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, ALCOHOL_SERVING_PERMIT))
 			.isInstanceOf(NonRetryableException.class)

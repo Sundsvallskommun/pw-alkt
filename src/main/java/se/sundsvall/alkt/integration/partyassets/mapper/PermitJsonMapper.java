@@ -116,7 +116,8 @@ public final class PermitJsonMapper {
 			if (value.isNull()) {
 				target.remove(name);
 			} else if (value instanceof final ObjectNode patchObject) {
-				final var targetObject = target.get(name) instanceof final ObjectNode existing ? existing : target.putObject(name);
+				final var targetObject = Optional.ofNullable(target.get(name)).filter(ObjectNode.class::isInstance).map(ObjectNode.class::cast)
+					.orElseGet(() -> target.putObject(name));
 				merge(targetObject, patchObject);
 			} else {
 				target.set(name, value);
@@ -170,7 +171,7 @@ public final class PermitJsonMapper {
 		if (node instanceof final ObjectNode object) {
 			return object.deepCopy();
 		}
-		throw new NonRetryableException("A JSON parameter of a permit must be a JSON object, but was %s".formatted(node == null ? "missing" : node.getNodeType()));
+		throw new NonRetryableException("A JSON parameter of a permit must be a JSON object, but was %s".formatted(Optional.ofNullable(node).map(JsonNode::getNodeType).map(String::valueOf).orElse("missing")));
 	}
 
 	private static JsonNode get(final ObjectNode root, final List<String> field) {

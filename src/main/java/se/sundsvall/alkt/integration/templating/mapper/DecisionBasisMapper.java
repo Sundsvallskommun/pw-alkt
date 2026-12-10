@@ -33,7 +33,9 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.MissingNode;
 
 import static java.util.Collections.emptyList;
+import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.joining;
+import static java.util.stream.Collectors.toList;
 import static org.apache.commons.lang3.StringUtils.isNotBlank;
 import static se.sundsvall.alkt.Constants.ERRAND_PARAMETER_COMPLETE_AT;
 import static se.sundsvall.alkt.Constants.ERRAND_PARAMETER_PREMISES_NAME;
@@ -72,6 +74,8 @@ public final class DecisionBasisMapper {
 	private static final List<String> PREMISES_PREFIXES = List.of(PREMISES, "pointOfSale");
 	private static final Pattern CLOCK = Pattern.compile("^(\\d{2}:\\d{2}).*");
 	private static final Pattern KNOWLEDGE_TEST = Pattern.compile("^PBI_KNOWLEDGE_TEST_(\\d+)_(TYPE|STATUS|DATE|COMMENT)$");
+	private static final Pattern ENGAGEMENT = Pattern.compile("^PBI_ENGAGEMENT_(\\d+)_(ORG|NAME|ROLES)$");
+	private static final String ORGANIZATION_NUMBER = "organizationNumber";
 
 	private static final Map<String, String> RIGHTS_OF_DISPOSAL = Map.of(
 		"PROVEN", "Ja",
@@ -131,6 +135,7 @@ public final class DecisionBasisMapper {
 		final var stakeholders = Optional.ofNullable(errand.getStakeholders()).orElse(emptyList());
 		final var applicant = stakeholders.stream().filter(stakeholder -> STAKEHOLDER_ROLE_PERMIT_HOLDER.equals(stakeholder.getRole())).findFirst();
 		final var personsOfInfluence = stakeholders.stream().filter(SupportManagementMapper::isPersonOfSignificantInfluence).toList();
+		final var applicantOrgNumber = applicant.map(stakeholder -> toParameterValues(stakeholder.getParameters()).getOrDefault(ORGANIZATION_NUMBER, "")).orElse("");
 		final var errandValues = toParameterValues(errand.getParameters());
 		final var permitPlace = findPremisesValue(premises.permit(), "");
 		final var address = toPremisesAddress(form, permitPlace, applicant, errandValues);
@@ -152,7 +157,7 @@ public final class DecisionBasisMapper {
 		parameters.put("proposal", Map.of("points", toProposalPoints(investigation, lookups)));
 		parameters.put("applicant", Map.of(
 			"name", applicant.map(SupportManagementMapper::toStakeholderName).orElse(""),
-			"orgNumber", applicant.map(stakeholder -> toParameterValues(stakeholder.getParameters()).getOrDefault("organizationNumber", "")).orElse(""),
+			"orgNumber", applicantOrgNumber,
 			STREET, applicant.map(Stakeholder::getAddress).orElse(""),
 			"postalAddress", applicant.map(stakeholder -> toPostalAddress(stakeholder.getZipCode(), stakeholder.getCity())).orElse("")));
 		parameters.put("company", Map.of("ownershipHtml", toSectionText(sections, "ownership")));
@@ -178,6 +183,7 @@ public final class DecisionBasisMapper {
 			Map.entry("fireSafety", toFireSafety(referrals, lookups)),
 			Map.entry("fireSafetyHtml", toSectionText(sections, "fire_safety"))));
 		parameters.put("personsOfInfluence", personsOfInfluence.stream().map(person -> toPersonOfInfluence(person, lookups.legalIds())).toList());
+		parameters.put("investigatedCompanies", toInvestigatedCompanies(personsOfInfluence, applicantOrgNumber));
 		parameters.put("statements", referrals.stream()
 			.filter(statement -> isNotBlank(statement.getOutcome()) || isNotBlank(statement.getResponseText()))
 			.map(statement -> toStatement(statement, lookups))
@@ -213,8 +219,11 @@ public final class DecisionBasisMapper {
 		application.put("particularlyDangerousProducts", toChoice(form, schema, "includesParticularlyDangerousProducts"));
 		application.put("supplierAgreement", toChoice(form, schema, "hasSupplierAgreement"));
 		application.put("knowledgeBasis", personsOfInfluence.stream()
-			.flatMap(person -> toKnowledgeTests(person).values().stream())
-			.anyMatch(test -> KNOWLEDGE_TEST_APPROVED.equals(test.get(STATUS))) ? KNOWLEDGE_BASIS_APPROVED : "");
+			.flatMap(person -> toNumbered(person, KNOWLEDGE_TEST).values().stream())
+			.filter(test -> KNOWLEDGE_TEST_APPROVED.equals(test.get(STATUS)))
+			.findAny()
+			.map(test -> KNOWLEDGE_BASIS_APPROVED)
+			.orElse(""));
 		application.put("responsibleStaff", form.path("responsibleServingStaff").values().stream()
 			.filter(JsonNode::isObject)
 			.map(staff -> Map.of(
@@ -316,13 +325,13 @@ public final class DecisionBasisMapper {
 	private static Optional<String> toDateRange(final JsonNode range) {
 		final var from = findText(range.path(FROM_DATE));
 		final var to = findText(range.path("toDate"));
-		return from.isEmpty() && to.isEmpty() ? Optional.empty() : Optional.of("%s – %s".formatted(from.orElse(""), to.orElse("")));
+		return from.or(() -> to).map(either -> "%s – %s".formatted(from.orElse(""), to.orElse("")));
 	}
 
 	private static Optional<String> toTimeRange(final JsonNode range) {
 		final var from = toClock(range.path("from"));
 		final var to = toClock(range.path("to"));
-		return from.isEmpty() && to.isEmpty() ? Optional.empty() : Optional.of("%s–%s".formatted(from.orElse(""), to.orElse("")));
+		return from.or(() -> to).map(either -> "%s–%s".formatted(from.orElse(""), to.orElse("")));
 	}
 
 	private static Optional<String> toClock(final JsonNode time) {
@@ -331,8 +340,9 @@ public final class DecisionBasisMapper {
 
 	private static String toAmount(final JsonNode amount) {
 		final var given = findText(amount).orElse("");
-		final var digits = StringUtils.deleteWhitespace(given);
-		return StringUtils.isNumeric(digits) && !digits.isEmpty() ? NumberFormat.getIntegerInstance(Locale.forLanguageTag("sv-SE")).format(new BigInteger(digits)) + " kr" : given;
+		return Optional.of(StringUtils.deleteWhitespace(given)).filter(StringUtils::isNumeric)
+			.map(digits -> NumberFormat.getIntegerInstance(Locale.forLanguageTag("sv-SE")).format(new BigInteger(digits)) + " kr")
+			.orElse(given);
 	}
 
 	private static String toChoice(final JsonNode form, final JsonNode schema, final String field) {
@@ -371,42 +381,78 @@ public final class DecisionBasisMapper {
 
 	private static Map<String, Object> toPersonOfInfluence(final Stakeholder person, final Map<String, String> legalIds) {
 		final var values = toParameterValues(person.getParameters());
-		final var tests = toKnowledgeTests(person).values();
+		final var tests = toNumbered(person, KNOWLEDGE_TEST).values();
 		final var shownTest = tests.stream()
 			.filter(test -> KNOWLEDGE_TEST_APPROVED.equals(test.get(STATUS)))
 			.reduce((earlier, later) -> later)
 			.or(() -> tests.stream().reduce((earlier, later) -> later))
 			.orElse(Map.of());
 		return Map.of(
-			"name", toStakeholderName(person),
+			"name", toPersonName(person),
 			"personalNumber", Optional.ofNullable(person.getExternalId())
 				.map(legalIds::get)
 				.map(DecisionBasisMapper::toHyphenatedIdentity)
 				.orElse(""),
 			"roles", values.getOrDefault(STAKEHOLDER_PARAMETER_PBI_ROLE, ""),
 			"motivation", toPlainTextLines(values.get("PBI_MOTIVATION")),
-			"knowledgeTest", Map.of(
-				"statusLabel", toLabel(KNOWLEDGE_TEST_STATUSES, shownTest.get(STATUS)),
-				"testType", toLabel(KNOWLEDGE_TEST_TYPES, shownTest.get("TYPE")),
-				"testedAt", shownTest.getOrDefault("DATE", ""),
-				"comment", shownTest.getOrDefault("COMMENT", "")));
+			"knowledgeTest", toKnowledgeTest(shownTest),
+			"knowledgeTests", tests.stream().map(DecisionBasisMapper::toKnowledgeTest).toList());
+	}
+
+	private static Map<String, String> toKnowledgeTest(final Map<String, String> test) {
+		return Map.of(
+			"statusLabel", toLabel(KNOWLEDGE_TEST_STATUSES, test.get(STATUS)),
+			"testType", toLabel(KNOWLEDGE_TEST_TYPES, test.get("TYPE")),
+			"testedAt", test.getOrDefault("DATE", ""),
+			"comment", test.getOrDefault("COMMENT", ""));
+	}
+
+	private static String toPersonName(final Stakeholder person) {
+		return Optional.of(Stream.of(person.getFirstName(), person.getLastName()).filter(StringUtils::isNotBlank).collect(joining(" ")))
+			.filter(StringUtils::isNotEmpty)
+			.orElseGet(() -> toStakeholderName(person));
+	}
+
+	private record Engagement(String organizationNumber, String name, String connection) {}
+
+	/**
+	 * The companies the persons of influence were examined through, one row per organization number in the order they
+	 * were chosen. The applicant's own company is left out.
+	 */
+	private static List<Map<String, String>> toInvestigatedCompanies(final List<Stakeholder> personsOfInfluence, final String applicantOrgNumber) {
+		final var applying = StringUtils.getDigits(applicantOrgNumber);
+		return personsOfInfluence.stream()
+			.flatMap(person -> toNumbered(person, ENGAGEMENT).values().stream()
+				.map(engagement -> new Engagement(StringUtils.getDigits(engagement.getOrDefault("ORG", "")), engagement.getOrDefault("NAME", ""), toConnection(person, engagement.get("ROLES")))))
+			.filter(engagement -> !engagement.organizationNumber().isEmpty() && !engagement.organizationNumber().equals(applying))
+			.collect(groupingBy(Engagement::organizationNumber, LinkedHashMap::new, toList()))
+			.entrySet().stream()
+			.map(company -> Map.of(
+				"name", company.getValue().stream().map(Engagement::name).filter(StringUtils::isNotEmpty).findFirst().orElse(""),
+				"orgNumber", toHyphenatedIdentity(company.getKey()),
+				"connection", company.getValue().stream().map(Engagement::connection).collect(joining("; "))))
+			.toList();
+	}
+
+	private static String toConnection(final Stakeholder person, final String roles) {
+		return Stream.of(toPersonName(person), roles).filter(StringUtils::isNotBlank).collect(joining(", "));
 	}
 
 	/**
-	 * The knowledge tests of a person of influence, by test number. Each test is kept as stakeholder
-	 * parameters with the number in the key, PBI_KNOWLEDGE_TEST_1_STATUS = APPROVED, and comes back as
+	 * Stakeholder parameters kept with a number in the key, PBI_KNOWLEDGE_TEST_1_STATUS = APPROVED, by number:
 	 * { 1 = { STATUS = APPROVED, ... } } in number order.
 	 */
-	private static Map<Integer, Map<String, String>> toKnowledgeTests(final Stakeholder person) {
-		final var values = toParameterValues(person.getParameters());
-		final var tests = new TreeMap<Integer, Map<String, String>>();
-		values.forEach((key, value) -> Optional.of(KNOWLEDGE_TEST.matcher(key)).filter(Matcher::matches)
-			.ifPresent(matcher -> tests.computeIfAbsent(Integer.valueOf(matcher.group(1)), number -> new LinkedHashMap<>()).put(matcher.group(2), value)));
-		return tests;
+	private static Map<Integer, Map<String, String>> toNumbered(final Stakeholder person, final Pattern key) {
+		final var numbered = new TreeMap<Integer, Map<String, String>>();
+		toParameterValues(person.getParameters()).forEach((name, value) -> Optional.of(key.matcher(name)).filter(Matcher::matches)
+			.ifPresent(matcher -> numbered.computeIfAbsent(Integer.valueOf(matcher.group(1)), number -> new LinkedHashMap<>()).put(matcher.group(2), value)));
+		return numbered;
 	}
 
 	private static String toHyphenatedIdentity(final String legalId) {
-		return legalId.length() > 4 && StringUtils.isNumeric(legalId) ? legalId.substring(0, legalId.length() - 4) + "-" + legalId.substring(legalId.length() - 4) : legalId;
+		return Optional.of(legalId).filter(id -> id.length() > 4 && StringUtils.isNumeric(id))
+			.map(id -> id.substring(0, id.length() - 4) + "-" + id.substring(id.length() - 4))
+			.orElse(legalId);
 	}
 
 	private static Map<String, Object> toStatement(final Statement statement, final Lookups lookups) {

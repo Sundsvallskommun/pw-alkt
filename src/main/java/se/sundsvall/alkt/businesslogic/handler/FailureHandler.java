@@ -83,9 +83,9 @@ public class FailureHandler {
 	 */
 	public boolean handleSkippableFailure(final ExternalTaskService externalTaskService, final ExternalTask externalTask, final String description, final boolean retryable) {
 		final var message = describe(externalTask, description, retryable);
-		final var retries = retryable ? calculateRetries(externalTask) : 0;
-		if (retries > 0) {
-			handleFailure(externalTaskService, externalTask, message, retries);
+		final var retries = Optional.of(externalTask).filter(task -> retryable).map(this::calculateRetries).filter(left -> left > 0);
+		if (retries.isPresent()) {
+			handleFailure(externalTaskService, externalTask, message, retries.get());
 			return false;
 		}
 		if (!tellEngine(externalTask, () -> externalTaskService.handleBpmnError(externalTask, BPMN_ERROR_STEP_SKIPPED, message))) {

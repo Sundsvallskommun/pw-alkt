@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import se.sundsvall.alkt.service.model.PermitSchema;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.JsonNodeFactory;
@@ -95,7 +96,9 @@ public final class NotificationJsonMapper {
 	private static ObjectNode toPlace(final String prefix, final JsonNode form, final Stakeholder permitHolder, final String municipalityId) {
 		final var place = JsonNodeFactory.instance.objectNode();
 		putText(place, "name", form.path(prefix + "Name"));
-		putObject(place, "address", isYes(form.path(prefix + "AddressSameAsCompany")) ? toStakeholderAddress(permitHolder) : toFormAddress(form.path(prefix + "Address")));
+		putObject(place, "address", Optional.of(form.path(prefix + "AddressSameAsCompany")).filter(sameAsCompany -> isYes(sameAsCompany))
+			.map(sameAsCompany -> toStakeholderAddress(permitHolder))
+			.orElseGet(() -> toFormAddress(form.path(prefix + "Address"))));
 		final var contact = form.path(prefix + "Contact");
 		putText(place, "phoneNumber", contact.path("phoneNumber"));
 		putText(place, "emailAddress", contact.path("emailAddress"));

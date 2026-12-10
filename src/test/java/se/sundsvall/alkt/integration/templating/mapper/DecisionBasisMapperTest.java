@@ -66,7 +66,10 @@ class DecisionBasisMapperTest {
 				new Stakeholder().role("CONTACT").externalId("party-of-karl").firstName("Karl").lastName("Berg")
 					.parameters(List.of(parameter("PBI", "true"), parameter("PBI_ROLE", "Styrelseledamot"), parameter("PBI_MOTIVATION", "<p>Äger 60 %</p>"),
 						parameter("PBI_KNOWLEDGE_TEST_1_STATUS", "FAILED"), parameter("PBI_KNOWLEDGE_TEST_1_DATE", "2026-06-11"),
-						parameter("PBI_KNOWLEDGE_TEST_2_STATUS", "APPROVED"), parameter("PBI_KNOWLEDGE_TEST_2_DATE", "2026-08-20")))));
+						parameter("PBI_KNOWLEDGE_TEST_2_STATUS", "APPROVED"), parameter("PBI_KNOWLEDGE_TEST_2_DATE", "2026-08-20"),
+						parameter("PBI_ENGAGEMENTS", "2"), parameter("PBI_ENGAGEMENT_1_ORG", "5560004755"), parameter("PBI_ENGAGEMENT_1_NAME", "Hamnkrogen AB"),
+						parameter("PBI_ENGAGEMENT_1_ROLES", "Styrelseledamot, Verkställande direktör"), parameter("PBI_ENGAGEMENT_2_ORG", "5567890123"),
+						parameter("PBI_ENGAGEMENT_2_NAME", "Berg Fastigheter AB"), parameter("PBI_ENGAGEMENT_2_ROLES", "Styrelsesuppleant")))));
 		final var investigation = new Investigation().recommendation("APPROVAL").recommendationMotivation("<p>Bifall</p><p>Villkor om ordningsvakter</p>")
 			.conclusion("<p>Sökanden bedöms lämplig.</p>")
 			.sections(List.of(
@@ -120,7 +123,13 @@ class DecisionBasisMapperTest {
 					"outcomeLabel", "Inget att erinra", "responseText", "Inget att erinra."),
 				Map.of("counterparty", "Polismyndigheten", "sentAt", "", "respondedAt", "", "status", "RESPONDED", "outcomeLabel", "Inget att erinra", "responseText", "")))
 			.containsEntry("personsOfInfluence", List.of(Map.of("name", "Karl Berg", "personalNumber", "19800101-1234", "roles", "Styrelseledamot",
-				"motivation", "Äger 60 %", "knowledgeTest", Map.of("statusLabel", "Godkänt", "testType", "", "testedAt", "2026-08-20", "comment", ""))));
+				"motivation", "Äger 60 %", "knowledgeTest", Map.of("statusLabel", "Godkänt", "testType", "", "testedAt", "2026-08-20", "comment", ""),
+				"knowledgeTests", List.of(
+					Map.of("statusLabel", "Underkänt", "testType", "", "testedAt", "2026-06-11", "comment", ""),
+					Map.of("statusLabel", "Godkänt", "testType", "", "testedAt", "2026-08-20", "comment", "")))))
+			.containsEntry("investigatedCompanies", List.of(
+				Map.of("name", "Hamnkrogen AB", "orgNumber", "556000-4755", "connection", "Karl Berg, Styrelseledamot, Verkställande direktör"),
+				Map.of("name", "Berg Fastigheter AB", "orgNumber", "556789-0123", "connection", "Karl Berg, Styrelsesuppleant")));
 		assertThat(parameters.get("application")).asInstanceOf(MAP)
 			.containsEntry("receivedAt", "2026-09-14")
 			.containsEntry("completeAt", "2026-10-01")
@@ -159,7 +168,7 @@ class DecisionBasisMapperTest {
 
 		assertThat(parameters).containsOnlyKeys("documentDate", "caseNumber", "caseType", "handlerName", "handlerTitle", "issuedByUnit", "issuedByAuthority",
 			"communication", "childPerspectiveHtml", "marketingHtml", "selfMonitoringHtml", "legislationHtml", "proposal", "applicant", "company",
-			"application", "premises", "personsOfInfluence", "statements", "investigation");
+			"application", "premises", "personsOfInfluence", "investigatedCompanies", "statements", "investigation");
 		assertThat(parameters.get("application")).asInstanceOf(MAP).containsOnlyKeys("receivedAt", "completeAt",
 			"servingTo", "beverages", "period", "servingHours", "orientation", "orientationHtml", "businessDescriptionHtml", "orderAndSobrietyHtml", "rightOfDisposal",
 			"distanceSelling", "distanceSellingWebsite", "particularlyDangerousProducts", "supplierAgreement", "knowledgeBasis", "responsibleStaff", "staffingHtml",
@@ -167,7 +176,43 @@ class DecisionBasisMapperTest {
 		assertThat(parameters.get("premises")).asInstanceOf(MAP).containsOnlyKeys("name", "street", "postalAddress",
 			"seatsIndoor", "seatsOutdoor", "maxPersons", "inspectedAt", "rightOfDisposalLabel", "rightOfDisposalNote", "servingAreaDescription", "salesAreaDescription",
 			"leaseHtml", "floorPlanFiles", "fireSafety", "fireSafetyHtml");
-		assertThat(parameters).containsEntry("proposal", Map.of("points", List.of())).containsEntry("statements", List.of()).containsEntry("communication", "");
+		assertThat(parameters).containsEntry("proposal", Map.of("points", List.of())).containsEntry("statements", List.of()).containsEntry("communication", "")
+			.containsEntry("investigatedCompanies", List.of());
+	}
+
+	@Test
+	void namesACompanyTwoPersonsOfInfluenceChoseOnceWithBothConnectionsInTheOrderTheyWereChosen() {
+		final var errand = new Errand().parameters(List.of(IN_SUNDSVALL))
+			.stakeholders(List.of(
+				new Stakeholder().role("CONTACT").organizationName("Karl").firstName("Karl").lastName("Berg")
+					.parameters(List.of(parameter("PBI", "true"), parameter("PBI_ENGAGEMENT_1_ORG", "5567890123"), parameter("PBI_ENGAGEMENT_1_NAME", "Berg Fastigheter AB"),
+						parameter("PBI_ENGAGEMENT_2_ORG", "5560004755"), parameter("PBI_ENGAGEMENT_2_NAME", "Hamnkrogen AB"), parameter("PBI_ENGAGEMENT_2_ROLES", "Styrelseledamot"))),
+				new Stakeholder().role("CONTACT").firstName("Anna").lastName("Lind")
+					.parameters(List.of(parameter("PBI", "true"), parameter("PBI_ENGAGEMENT_1_ORG", "556000-4755"), parameter("PBI_ENGAGEMENT_1_ROLES", "Verkställande direktör"))),
+				new Stakeholder().role("CONTACT").firstName("Per").lastName("Ek")
+					.parameters(List.of(parameter("PBI_ENGAGEMENT_1_ORG", "5561112223"), parameter("PBI_ENGAGEMENT_1_NAME", "Ek Bygg AB")))));
+
+		final var parameters = toTemplateParameters(errand, new Investigation(), NO_PREMISES, List.of(), List.of(), NO_LOOKUPS, TODAY);
+
+		assertThat(parameters).containsEntry("investigatedCompanies", List.of(
+			Map.of("name", "Berg Fastigheter AB", "orgNumber", "556789-0123", "connection", "Karl Berg"),
+			Map.of("name", "Hamnkrogen AB", "orgNumber", "556000-4755", "connection", "Karl Berg, Styrelseledamot; Anna Lind, Verkställande direktör")));
+	}
+
+	@Test
+	void leavesOutTheApplicantsOwnCompanyAndAnEngagementWithoutOrganizationNumber() {
+		final var errand = new Errand().parameters(List.of(IN_SUNDSVALL))
+			.stakeholders(List.of(
+				new Stakeholder().role("PRIMARY").organizationName("Kajen Krog AB").parameters(List.of(parameter("organizationNumber", "559162-8136"))),
+				new Stakeholder().role("CONTACT").firstName("Karl").lastName("Berg")
+					.parameters(List.of(parameter("PBI", "true"), parameter("PBI_ENGAGEMENT_1_ORG", "5591628136"), parameter("PBI_ENGAGEMENT_1_NAME", "Kajen Krog AB"),
+						parameter("PBI_ENGAGEMENT_2_NAME", "Okänt Bolag AB"),
+						parameter("PBI_ENGAGEMENT_3_ORG", "5560004755"), parameter("PBI_ENGAGEMENT_3_NAME", "Hamnkrogen AB")))));
+
+		final var parameters = toTemplateParameters(errand, new Investigation(), NO_PREMISES, List.of(), List.of(), NO_LOOKUPS, TODAY);
+
+		assertThat(parameters).containsEntry("investigatedCompanies", List.of(
+			Map.of("name", "Hamnkrogen AB", "orgNumber", "556000-4755", "connection", "Karl Berg")));
 	}
 
 	@Test
