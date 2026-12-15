@@ -1,0 +1,40 @@
+{
+	"name": "investigation_api-json-schema-get-schema",
+	"request": {
+		"method": "GET",
+		"urlPath": "/api-json-schema/2281/schemas/2281_aot_alcohol_serving_permit_application_permanent_serving_1.0"
+	},
+	"response": {
+		"headers": {
+			"Content-Type": "application/json"
+		},
+		"jsonBody": {
+			"id": "2281_aot_alcohol_serving_permit_application_permanent_serving_1.0",
+			"value": {
+				"properties": {
+					"publicServingHoursIndoor": {
+						"type": "object",
+						"title": "Serveringstid inomhus"
+					},
+					"beverages": {
+						"type": "array",
+						"title": "Alkoholdrycker",
+						"items": {
+							"oneOf": [
+								{
+									"const": "STRONG_BEER",
+									"title": "Starköl"
+								},
+								{
+									"const": "WINE",
+									"title": "Vin"
+								}
+							]
+						}
+					}
+				}
+			}
+		},
+		"status": 200
+	}
+}

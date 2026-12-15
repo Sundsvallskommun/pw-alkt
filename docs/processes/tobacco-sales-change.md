@@ -64,13 +64,16 @@ phase, which waits for the decision itself.
    2. Gateway `Decision outcome`:
       - `NONE`: event-based gateway `Await decision`. Either the message `decision_updated` or the timer `Every hour`
         (`PT1H`) takes the process back to step 1.
-      - `APPROVAL` or `APPROVAL_WITH_CONDITIONS`: steps 3 and 4.
+      - `APPROVAL` or `APPROVAL_WITH_CONDITIONS`: steps 3 to 5.
       - `REJECTED`, `DISMISSED` or `INADMISSIBLE`: the phase ends and the permit stays as it is.
    3. Update asset (`UpdateAssetTask`). Puts the JSON parameter of the change decision on top of the one of the permit
       in party-assets, replaces its permit certificate and uploads a copy of the new certificate to the errand as
       `Tillståndsbevis <case number>.pdf`. party-assets keeps the earlier content as a revision.
    4. Send permit certificate (`SendPermitCertificateTask`). Sends the certificate as digital mail when the permit holder
       has a reachable mailbox, and otherwise as a letter to the address on the errand.
+   5. Publish permit certificate (`PublishDocumentTask`, input parameters `message` = `permit-certificate` and
+      `documentTitle` = `Tillståndsbevis`). Sends the copy of the certificate on the errand in the
+      external conversation of the errand, which the customer reads on Mina sidor.
 5. Follow up (`follow_up_phase`)
    1. Gate `follow_up_completed`. Waits for the case worker to complete the follow up.
 6. Closure (`closure_phase`)
@@ -100,6 +103,7 @@ step itself calls.
 | `CreateDecisionBasisTask`   | `CreateDecisionBasisWorker`   | [support-management](../integrations/support-management.md), [templating](../integrations/templating.md), [party](../integrations/party.md), [json-schema](../integrations/json-schema.md), [employee](../integrations/employee.md), [party-assets](../integrations/party-assets.md) |
 | `CheckDecisionTask`         | `CheckDecisionWorker`         | [support-management](../integrations/support-management.md)                                                                                                                                                                                                                          |
 | `UpdateAssetTask`           | `UpdateAssetWorker`           | [support-management](../integrations/support-management.md), [party-assets](../integrations/party-assets.md), [templating](../integrations/templating.md)                                                                                                                            |
+| `PublishDocumentTask`       | `PublishDocumentWorker`       | [support-management](../integrations/support-management.md)                                                                                                                                                                                                                          |
 | `SendPermitCertificateTask` | `SendPermitCertificateWorker` | [support-management](../integrations/support-management.md), [party-assets](../integrations/party-assets.md), [messaging](../integrations/messaging.md)                                                                                                                              |
 | `CompleteProcessTask`       | `CompleteProcessWorker`       | [support-management](../integrations/support-management.md)                                                                                                                                                                                                                          |
 | `CancelProcessTask`         | `CancelProcessWorker`         | [support-management](../integrations/support-management.md)                                                                                                                                                                                                                          |
@@ -123,14 +127,15 @@ The awaiting signals reported to Support Management are read from the message su
 
 The model also defines the BPMN error `step_skipped`, which the boundary events of the skippable steps catch.
 
-|                        Variable                        |                      Set by                      |                                 Read by                                 |
-|--------------------------------------------------------|--------------------------------------------------|-------------------------------------------------------------------------|
-| `municipalityId`, `namespace`, `errandId`, `requestId` | The start                                        | Every worker. `requestId` is the request id of the calls a worker makes |
-| `message` (input parameter)                            | The model, `processing-started`                  | `NotifyCustomerWorker`, as the key under `customer-message.texts`       |
-| `decisionBasisTemplate` (input parameter)              | The model, `tobacco-sales-change-decision-basis` | `CreateDecisionBasisWorker`, as the template in templating              |
-| `caseNumberAccepted`                                   | `CheckCaseNumberWorker`                          | Gateway `Case number accepted?`                                         |
-| `decisionOutcome`                                      | `CheckDecisionWorker`                            | Gateway `Decision outcome`                                              |
-| `assetId`                                              | `UpdateAssetWorker`                              | `SendPermitCertificateWorker`                                           |
+|                        Variable                        |                      Set by                      |                                                  Read by                                                  |
+|--------------------------------------------------------|--------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
+| `municipalityId`, `namespace`, `errandId`, `requestId` | The start                                        | Every worker. `requestId` is the request id of the calls a worker makes                                   |
+| `message` (input parameter)                            | The model, `processing-started`                  | `NotifyCustomerWorker`, as the key under `customer-message.texts`                                         |
+| `message`, `documentTitle` (input parameters)          | The model, in Publish permit certificate         | `PublishDocumentWorker`, as the key under `customer-message.texts` and the title of the PDF on the errand |
+| `decisionBasisTemplate` (input parameter)              | The model, `tobacco-sales-change-decision-basis` | `CreateDecisionBasisWorker`, as the template in templating                                                |
+| `caseNumberAccepted`                                   | `CheckCaseNumberWorker`                          | Gateway `Case number accepted?`                                                                           |
+| `decisionOutcome`                                      | `CheckDecisionWorker`                            | Gateway `Decision outcome`                                                                                |
+| `assetId`                                              | `UpdateAssetWorker`                              | `SendPermitCertificateWorker`                                                                             |
 
 Errand parameters in Support Management:
 
@@ -141,7 +146,7 @@ Errand parameters in Support Management:
 - `permitCertificateDelivery` is written by Send permit certificate. It holds `PENDING` during the send, then the channel
   and the message id.
 
-The texts under `customer-message.texts` are set in the configuration of each environment, not in `src/main/resources/application.yaml`. A missing text makes `CustomerMessageService` throw `NonRetryableException`, and the step is skipped with a Slack alert.
+The texts under `customer-message.texts` are set in the configuration of each environment, not in `src/main/resources/application.yaml`. A missing text makes `CustomerMessageService` throw `NonRetryableException`. Notify customer is then skipped with a Slack alert, while Publish permit certificate raises an incident. An environment without the text `permit-certificate` therefore stops every granted application, after the certificate has gone out as mail.
 
 The letters under `permit-certificate.letters` are set in the configuration of each environment. `PermitCertificateLetterCheck` stops the service at startup when a process that sends the permit certificate has no letter.
 
@@ -167,9 +172,11 @@ What is special in this process:
   review gate. An errand without `premisesMunicipalityId` raises an incident.
 - Create decision basis raises an incident when the errand has no investigation that is not cancelled, or more than one,
   when it has no assigned case worker, or when an errand in Timrå has no case number.
-- Check decision raises an incident for an outcome that is not one of the outcomes above.
+- Check decision raises an incident for an outcome that is not one of the outcomes above. `PARTIAL_APPROVAL` is one of
+  those, as a change is granted whole or not at all.
 - Update asset makes the same checks of the permit as Create change draft. It also raises an incident when the decision
   is valid to a date that has passed.
+- Publish permit certificate is never skipped. It raises an incident when the PDF is not on the errand. A rerun finds the message in the conversation by its text and does not send it again.
 - Send permit certificate raises an incident when `permitCertificateDelivery` already holds `PENDING`, which means an
   earlier attempt does not know whether the certificate went out. The incident message says how to set or remove the
   parameter. It also raises one when the permit holder has neither a reachable mailbox nor a complete name and address.

@@ -2,9 +2,12 @@ package se.sundsvall.alkt.service;
 
 import generated.se.sundsvall.supportmanagement.Conversation;
 import generated.se.sundsvall.supportmanagement.ConversationRequest;
+import generated.se.sundsvall.supportmanagement.Decision;
+import generated.se.sundsvall.supportmanagement.Errand;
 import generated.se.sundsvall.supportmanagement.Identifier;
 import generated.se.sundsvall.supportmanagement.Message;
 import generated.se.sundsvall.supportmanagement.MessageRequest;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
@@ -21,6 +24,8 @@ import static org.springframework.http.HttpStatus.BAD_GATEWAY;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static se.sundsvall.alkt.Constants.NO_PERMIT_HOLDER_MESSAGE;
 import static se.sundsvall.alkt.Constants.PROCESS_SERVICE;
+import static se.sundsvall.alkt.integration.supportmanagement.mapper.SupportManagementMapper.findAttachmentId;
+import static se.sundsvall.alkt.integration.supportmanagement.mapper.SupportManagementMapper.toCaseFileName;
 import static se.sundsvall.alkt.integration.supportmanagement.mapper.SupportManagementMapper.toPartyId;
 
 @Service
@@ -45,20 +50,45 @@ public class CustomerMessageService {
 	 * Returns false when the same message is already in the conversation: a step that is run again must not send it twice.
 	 */
 	public boolean sendMessage(final String municipalityId, final String namespace, final String errandId, final String message) {
-		final var content = Optional.ofNullable(properties.texts().get(message))
-			.orElseThrow(() -> new NonRetryableException("No text is configured for message '%s'".formatted(message)));
-		final var conversationId = findOrCreateConversation(municipalityId, namespace, errandId);
+		final var request = new MessageRequest().content(textOf(message));
+		return send(municipalityId, namespace, errandId, supportManagementIntegration.getErrand(municipalityId, namespace, errandId), request);
+	}
 
-		if (isAlreadySent(municipalityId, namespace, errandId, conversationId, content)) {
+	/**
+	 * Sends the message with the PDF the process put on the errand under the title after its decision was created. Returns
+	 * false when the message is already in the conversation.
+	 */
+	public boolean sendDocument(final String municipalityId, final String namespace, final String errandId, final String message, final String documentTitle) {
+		final var content = textOf(message);
+		final var errand = supportManagementIntegration.getErrand(municipalityId, namespace, errandId);
+		final var fileName = toCaseFileName(documentTitle, errand);
+		final var decisionCreated = supportManagementIntegration.getCompletedDecision(municipalityId, namespace, errandId)
+			.map(Decision::getCreated)
+			.orElse(OffsetDateTime.MIN);
+		final var attachmentId = findAttachmentId(supportManagementIntegration.getAttachments(municipalityId, namespace, errandId), fileName, decisionCreated)
+			.orElseThrow(() -> new NonRetryableException("Errand '%s' has no attachment '%s' to send to the customer".formatted(errandId, fileName)));
+
+		return send(municipalityId, namespace, errandId, errand, new MessageRequest().content(content).attachmentIds(List.of(attachmentId)));
+	}
+
+	private String textOf(final String message) {
+		return Optional.ofNullable(properties.texts().get(message))
+			.orElseThrow(() -> new NonRetryableException("No text is configured for message '%s'".formatted(message)));
+	}
+
+	private boolean send(final String municipalityId, final String namespace, final String errandId, final Errand errand, final MessageRequest request) {
+		final var conversationId = findOrCreateConversation(municipalityId, namespace, errandId, errand);
+
+		if (isAlreadySent(municipalityId, namespace, errandId, conversationId, request.getContent())) {
 			return false;
 		}
 
-		supportManagementIntegration.createConversationMessage(municipalityId, namespace, errandId, conversationId, new MessageRequest().content(content));
+		supportManagementIntegration.createConversationMessage(municipalityId, namespace, errandId, conversationId, request);
 		return true;
 	}
 
-	private String findOrCreateConversation(final String municipalityId, final String namespace, final String errandId) {
-		final var partyId = toPartyId(supportManagementIntegration.getErrand(municipalityId, namespace, errandId))
+	private String findOrCreateConversation(final String municipalityId, final String namespace, final String errandId, final Errand errand) {
+		final var partyId = toPartyId(errand)
 			.orElseThrow(() -> Problem.valueOf(NOT_FOUND, NO_PERMIT_HOLDER_MESSAGE.formatted(errandId)));
 
 		return supportManagementIntegration.getConversations(municipalityId, namespace, errandId).stream()

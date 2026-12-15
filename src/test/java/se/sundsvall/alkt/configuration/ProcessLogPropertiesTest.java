@@ -62,6 +62,9 @@ class ProcessLogPropertiesTest {
 			"external_task_check_case_number",
 			"external_task_check_case_number_required",
 			"external_task_create_decision_basis",
+			"external_task_create_partial_approval_document",
+			"external_task_publish_partial_approval_document",
+			"external_task_publish_permit_certificate",
 			"external_task_send_permit_certificate");
 		assertThat(properties.steps().get("external_task_send_permit_certificate").doneVariants()).containsOnly(
 			entry("digital-mail", "Tillståndsbeviset har skickats till tillståndshavaren som digital post"),

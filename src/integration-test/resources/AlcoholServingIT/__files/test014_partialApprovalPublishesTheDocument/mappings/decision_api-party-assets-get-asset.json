@@ -1,0 +1,97 @@
+{
+	"name": "decision_api-party-assets-get-asset",
+	"request": {
+		"method": "GET",
+		"urlPath": "/api-party-assets/2281/assets/9c8b7a6d-5e4f-4a3b-2c1d-0e9f8a7b6c5d",
+		"headers": {
+			"X-Sent-By": {
+				"equalTo": "pw-alkt; type=processEngine"
+			}
+		}
+	},
+	"response": {
+		"headers": {
+			"Content-Type": "application/json",
+			"ETag": "\"1\""
+		},
+		"jsonBody": {
+			"id": "9c8b7a6d-5e4f-4a3b-2c1d-0e9f8a7b6c5d",
+			"assetId": "7b2e1c90-4d3a-4f6e-9a21-5c8d0e7f1a42",
+			"partyId": "d1c4e2b8-3f5a-4c6d-8e9f-0a1b2c3d4e5f",
+			"type": "AlcoholServingPermit",
+			"status": "ACTIVE",
+			"jsonParameters": [
+				{
+					"key": "aot_alcohol_party_asset",
+					"schemaId": "2281_aot_alcohol_party_asset_0.1",
+					"value": {
+						"beverages": [
+							"WINE",
+							"STRONG_BEER"
+						],
+						"caseRegistrationNumber": "ALKT-2026-000001",
+						"decision": {
+							"decisionDate": "2026-09-20",
+							"decisionMaker": "Alkoholhandläggare",
+							"decisionText": "Delvis bifall",
+							"executionDate": "2026-09-21",
+							"issuedBy": {
+								"name": "Kim Karlsson",
+								"title": "Handläggare",
+								"unit": "Alkohol- och tobaksenheten"
+							},
+							"legalBasis": "8 kap. 2 § alkohollagen (2010:1622)",
+							"outcome": "PARTIAL_APPROVAL",
+							"validFrom": "2026-10-01"
+						},
+						"errandId": "3f7d5c21-9a44-4c6e-8b52-1e9f0a2d7c31",
+						"permitHolder": {
+							"address": {
+								"city": "Sundsvall",
+								"postalCode": "852 30",
+								"street": "Storgatan 1"
+							},
+							"name": "Runt Hörnet AB",
+							"organizationNumber": "556677-8899",
+							"phoneNumber": "060-123456"
+						},
+						"premises": {
+							"address": {
+								"city": "Sundsvall",
+								"postalCode": "85230",
+								"street": "Storgatan 1"
+							},
+							"municipalityId": "2281",
+							"name": "Restaurang Runt Hörnet",
+							"phoneNumber": "060-654321"
+						},
+						"servingArea": {
+							"description": "Matsal och bar",
+							"drawingReference": "ritning.pdf",
+							"maxPersons": 120,
+							"seatsIndoor": 60
+						},
+						"servingHours": [
+							{
+								"audience": "PUBLIC",
+								"location": "INDOOR",
+								"from": "11:00",
+								"to": "03:00"
+							}
+						],
+						"servingPeriods": [
+							{
+								"period": "ALL_YEAR"
+							}
+						],
+						"servingPermitType": "PERMANENT_SERVING",
+						"servingTo": [
+							"PUBLIC"
+						]
+					}
+				}
+			]
+		},
+		"status": 200
+	}
+}

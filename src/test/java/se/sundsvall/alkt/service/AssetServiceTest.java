@@ -836,7 +836,7 @@ class AssetServiceTest {
 
 		assertThatThrownBy(() -> assetService.findOrCreateAsset(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, ALCOHOL_SERVING_PERMIT, null))
 			.isInstanceOf(Problem.class)
-			.hasMessageContaining("only created or changed from one of [APPROVAL, APPROVAL_WITH_CONDITIONS]");
+			.hasMessageContaining("only created or changed from one of [APPROVAL, APPROVAL_WITH_CONDITIONS, PARTIAL_APPROVAL]");
 
 		verifyNoInteractions(partyAssetsIntegrationMock);
 		verifyNoMoreInteractions(supportManagementIntegrationMock);
@@ -1303,7 +1303,7 @@ class AssetServiceTest {
 
 		assertThatThrownBy(() -> assetService.updateAsset(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, ALCOHOL_SERVING_PERMIT))
 			.isInstanceOf(Problem.class)
-			.hasMessageContaining("only created or changed from one of [APPROVAL, APPROVAL_WITH_CONDITIONS]");
+			.hasMessageContaining("only created or changed from one of [APPROVAL, APPROVAL_WITH_CONDITIONS, PARTIAL_APPROVAL]");
 
 		verifyNoInteractions(partyAssetsIntegrationMock, templatingIntegrationMock);
 		verifyNoMoreInteractions(supportManagementIntegrationMock);

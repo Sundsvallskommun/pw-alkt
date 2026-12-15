@@ -2,13 +2,18 @@ package se.sundsvall.alkt.service;
 
 import generated.se.sundsvall.supportmanagement.Conversation;
 import generated.se.sundsvall.supportmanagement.ConversationRequest;
+import generated.se.sundsvall.supportmanagement.Decision;
 import generated.se.sundsvall.supportmanagement.Errand;
+import generated.se.sundsvall.supportmanagement.ErrandAttachment;
 import generated.se.sundsvall.supportmanagement.Identifier;
 import generated.se.sundsvall.supportmanagement.Message;
 import generated.se.sundsvall.supportmanagement.MessageRequest;
+import generated.se.sundsvall.supportmanagement.Parameter;
 import generated.se.sundsvall.supportmanagement.Stakeholder;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -59,7 +64,7 @@ class CustomerMessageServiceTest {
 
 	@BeforeEach
 	void setUp() {
-		service = new CustomerMessageService(supportManagementIntegrationMock, new CustomerMessageProperties(Map.of(MESSAGE, CONTENT)));
+		service = new CustomerMessageService(supportManagementIntegrationMock, new CustomerMessageProperties(Map.of(MESSAGE, CONTENT, "permit-certificate", "Ditt tillståndsbevis är klart")));
 	}
 
 	@Test
@@ -166,6 +171,39 @@ class CustomerMessageServiceTest {
 		verify(supportManagementIntegrationMock, never()).getConversations(anyString(), anyString(), anyString());
 		verify(supportManagementIntegrationMock, never()).createConversation(anyString(), anyString(), anyString(), any());
 		verify(supportManagementIntegrationMock, never()).createConversationMessage(anyString(), anyString(), anyString(), anyString(), any());
+	}
+
+	@Test
+	void sendsTheDocumentUploadedAfterTheDecisionWasCreated() {
+		when(supportManagementIntegrationMock.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(errandWithCustomer().errandNumber("ALKT-2026-000123")
+			.parameters(List.of(new Parameter().key("premisesMunicipalityId").values(List.of("2281")))));
+		when(supportManagementIntegrationMock.getCompletedDecision(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID))
+			.thenReturn(Optional.of(new Decision().created(OffsetDateTime.parse("2026-11-03T09:00:00+01:00"))));
+		when(supportManagementIntegrationMock.getAttachments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(List.of(
+			new ErrandAttachment().id("earlier-certificate-id").fileName("Tillståndsbevis ALKT-2026-000123.pdf").created(OffsetDateTime.parse("2026-10-01T09:00:00+02:00")),
+			new ErrandAttachment().id("certificate-id").fileName("Tillståndsbevis ALKT-2026-000123.pdf").created(OffsetDateTime.parse("2026-11-03T09:05:00+01:00"))));
+		when(supportManagementIntegrationMock.getConversations(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(List.of(customerConversation()));
+		when(supportManagementIntegrationMock.getConversationMessages(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, CONVERSATION_ID, 0, MESSAGE_PAGE_SIZE))
+			.thenReturn(new MessagePage(List.of(), true));
+
+		assertThat(service.sendDocument(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "permit-certificate", "Tillståndsbevis")).isTrue();
+
+		verify(supportManagementIntegrationMock).createConversationMessage(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, CONVERSATION_ID,
+			new MessageRequest().content("Ditt tillståndsbevis är klart").attachmentIds(List.of("certificate-id")));
+	}
+
+	@Test
+	void failsWithoutRetryWhenTheDocumentIsNotOnTheErrand() {
+		when(supportManagementIntegrationMock.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(errandWithCustomer().errandNumber("ALKT-2026-000123")
+			.parameters(List.of(new Parameter().key("premisesMunicipalityId").values(List.of("2281")))));
+		when(supportManagementIntegrationMock.getCompletedDecision(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(Optional.of(new Decision()));
+		when(supportManagementIntegrationMock.getAttachments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(List.of());
+
+		assertThatThrownBy(() -> service.sendDocument(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "permit-certificate", "Tillståndsbevis"))
+			.isInstanceOf(NonRetryableException.class)
+			.hasMessage("Errand 'errand-id' has no attachment 'Tillståndsbevis ALKT-2026-000123.pdf' to send to the customer");
+
+		verify(supportManagementIntegrationMock, never()).createConversationMessage(any(), any(), any(), any(), any());
 	}
 
 	@Test

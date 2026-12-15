@@ -44,6 +44,8 @@ customer-message:
     processing-started: "Vi har nu börjat handlägga ditt ärende. Om vi behöver mer information från dig kontaktar vi dig. Det här meddelandet är skickat automatiskt och behöver inte besvaras."
     notification-received: "Vi har tagit emot din anmälan. Du får ett nytt meddelande när anmälan är registrerad. Det här meddelandet är skickat automatiskt och behöver inte besvaras."
     notification-registered: "Din anmälan är nu registrerad. Om vi behöver mer information från dig kontaktar vi dig. Det här meddelandet är skickat automatiskt och behöver inte besvaras."
+    partial-approval-decision: "Din ansökan har delvis beviljats. I det bifogade dokumentet kan du läsa om beslutet, motiveringen och hur du överklagar."
+    permit-certificate: "Ditt tillståndsbevis är klart. Du hittar det i det bifogade dokumentet."
 process-log:
   steps:
     "[external_task_create_submission_pdf]":
@@ -147,6 +149,18 @@ process-log:
         snail-mail: Tillståndsbeviset har skickats till tillståndshavaren som vanligt brev
       retry: Tillståndsbeviset kunde inte skickas just nu, ett nytt försök görs automatiskt
       failed: Tillståndsbeviset kunde inte skickas. Processen har stannat och felet behöver åtgärdas
+    "[external_task_create_partial_approval_document]":
+      done: Beslutet om delvis bifall har skapats som PDF och lagts till i ärendet
+      retry: Beslutet om delvis bifall kunde inte skapas som PDF just nu, ett nytt försök görs automatiskt
+      failed: Beslutet om delvis bifall kunde inte skapas som PDF. Processen har stannat och felet behöver åtgärdas
+    "[external_task_publish_partial_approval_document]":
+      done: Beslutet om delvis bifall har skickats till kunden på Mina sidor
+      retry: Beslutet om delvis bifall kunde inte skickas till Mina sidor just nu, ett nytt försök görs automatiskt
+      failed: Beslutet om delvis bifall kunde inte skickas till Mina sidor. Processen har stannat och felet behöver åtgärdas
+    "[external_task_publish_permit_certificate]":
+      done: Tillståndsbeviset har skickats till kunden på Mina sidor
+      retry: Tillståndsbeviset kunde inte skickas till Mina sidor just nu, ett nytt försök görs automatiskt
+      failed: Tillståndsbeviset kunde inte skickas till Mina sidor. Processen har stannat och felet behöver åtgärdas
   phases:
     "[registration_phase]":
       entered: Registrering har påbörjats

@@ -41,6 +41,7 @@ public final class Constants {
 	// that checks the decision.
 	public static final String DECISION_OUTCOME_APPROVAL = "APPROVAL";
 	public static final String DECISION_OUTCOME_APPROVAL_WITH_CONDITIONS = "APPROVAL_WITH_CONDITIONS";
+	public static final String DECISION_OUTCOME_PARTIAL_APPROVAL = "PARTIAL_APPROVAL";
 	public static final String DECISION_OUTCOME_REJECTED = "REJECTED";
 	public static final String DECISION_OUTCOME_DISMISSED = "DISMISSED";
 	public static final String DECISION_OUTCOME_INADMISSIBLE = "INADMISSIBLE";
@@ -52,7 +53,16 @@ public final class Constants {
 		DECISION_OUTCOME_INADMISSIBLE);
 	public static final Set<String> DECISION_OUTCOMES_CREATING_ASSET = Set.of(
 		DECISION_OUTCOME_APPROVAL,
-		DECISION_OUTCOME_APPROVAL_WITH_CONDITIONS);
+		DECISION_OUTCOME_APPROVAL_WITH_CONDITIONS,
+		DECISION_OUTCOME_PARTIAL_APPROVAL);
+	// Only a new serving permit can be granted in part.
+	public static final Set<String> SERVING_DECISION_OUTCOMES = Set.of(
+		DECISION_OUTCOME_APPROVAL,
+		DECISION_OUTCOME_APPROVAL_WITH_CONDITIONS,
+		DECISION_OUTCOME_PARTIAL_APPROVAL,
+		DECISION_OUTCOME_REJECTED,
+		DECISION_OUTCOME_DISMISSED,
+		DECISION_OUTCOME_INADMISSIBLE);
 	// The outcomes of the action errand, which decides on a permit already granted instead of granting one.
 	public static final String DECISION_OUTCOME_REPRIMAND = "REPRIMAND";
 	public static final String DECISION_OUTCOME_WARNING = "WARNING";

@@ -79,6 +79,7 @@ class TobaccoSalesChangeIT extends AbstractOperatonAppTest {
 				tuple("Decision outcome", "gateway_decision_outcome"),
 				tuple("Update asset", "external_task_update_asset"),
 				tuple("Send permit certificate", "external_task_send_permit_certificate"),
+				tuple("Publish permit certificate", "external_task_publish_permit_certificate"),
 				tuple("End decision phase", "end_decision_phase"),
 
 				// Follow up
