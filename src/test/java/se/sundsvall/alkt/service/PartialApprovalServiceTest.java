@@ -17,7 +17,6 @@ import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import se.sundsvall.alkt.exception.NonRetryableException;
 import se.sundsvall.alkt.integration.partyassets.PartyAssetsIntegration;
 import se.sundsvall.alkt.integration.partyassets.model.VersionedAsset;
 import se.sundsvall.alkt.integration.supportmanagement.SupportManagementIntegration;
@@ -25,7 +24,6 @@ import se.sundsvall.alkt.integration.templating.TemplatingIntegration;
 import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -97,18 +95,5 @@ class PartialApprovalServiceTest {
 
 		verifyNoInteractions(partyAssetsIntegrationMock, templatingIntegrationMock);
 		verify(supportManagementIntegrationMock, never()).createPdfAttachment(any(), any(), any(), any(), any());
-	}
-
-	@Test
-	void failsWithoutRetryWhenTheDecisionHasNoJustification() {
-		when(supportManagementIntegrationMock.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(errand());
-		when(supportManagementIntegrationMock.getCompletedDecision(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(Optional.of(new Decision().justification(" ")));
-		when(supportManagementIntegrationMock.getAttachments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(List.of());
-
-		assertThatThrownBy(() -> service.createDocument(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, ASSET_ID, ALCOHOL))
-			.isInstanceOf(NonRetryableException.class)
-			.hasMessage("Decision of errand '%s' is a partial approval without a justification to give the permit holder".formatted(ERRAND_ID));
-
-		verifyNoInteractions(templatingIntegrationMock);
 	}
 }

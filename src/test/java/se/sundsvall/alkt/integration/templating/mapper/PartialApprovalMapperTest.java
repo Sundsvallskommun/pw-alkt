@@ -106,6 +106,12 @@ class PartialApprovalMapperTest {
 	}
 
 	@Test
+	void aMissingJustificationIsToldInTheDocument() {
+		assertThat(toPartialApprovalParameters(ALCOHOL, json("{}"), new Decision(), errandWithForm("{}")))
+			.containsEntry("justification", "Motivering saknas i beslutet. Kontakta handläggaren för att få veta skälen.");
+	}
+
+	@Test
 	void aTobaccoPermitNamesThePointOfSale() {
 		final var permit = json("""
 			{ "pointOfSale": { "name": "Tobakshörnan", "address": { "street": "Storgatan 33", "postalCode": "852 30", "city": "Sundsvall" } } }

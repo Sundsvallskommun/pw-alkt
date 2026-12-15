@@ -9,6 +9,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import se.sundsvall.alkt.service.model.ProcessType;
 
@@ -27,16 +28,13 @@ class DecisionOutcomeGatewayTest {
 
 	private static final Pattern QUOTED_OUTCOME = Pattern.compile("'([A-Z_]+)'");
 	private static final String ACTION_ERRAND_MODEL = "processmodels/inspection/action-errand.bpmn";
-	private static final String CLOSURE_MODEL = "processmodels/application/tobacco-sales-closure.bpmn";
 	private static final String GATEWAY = "gateway_decision_outcome";
 
 	private static Stream<Arguments> models() {
 		return Stream.of(
 			Arguments.of("processmodels/application/alcohol-serving.bpmn", "flow_decision_gateway_to_resolve_restaurant_number"),
 			Arguments.of("processmodels/application/alcohol-serving-addition.bpmn", "flow_decision_gateway_to_find_restaurant_number"),
-			Arguments.of("processmodels/application/alcohol-serving-change.bpmn", "flow_decision_gateway_to_update_asset"),
-			Arguments.of("processmodels/application/tobacco-sales.bpmn", "flow_decision_gateway_to_create_asset"),
-			Arguments.of("processmodels/application/tobacco-sales-change.bpmn", "flow_decision_gateway_to_update_asset"));
+			Arguments.of("processmodels/application/tobacco-sales.bpmn", "flow_decision_gateway_to_create_asset"));
 	}
 
 	private static Stream<String> modelPaths() {
@@ -73,11 +71,19 @@ class DecisionOutcomeGatewayTest {
 		assertThat(model.conditionOf("gateway_partial_approval", "external_task_send_permit_certificate")).isEqualTo("${decisionOutcome != 'PARTIAL_APPROVAL'}");
 	}
 
-	@Test
-	void theClosureNamesItsOwnOutcomes() throws Exception {
-		assertThat(outcomesOf(CLOSURE_MODEL, "flow_decision_gateway_to_close_asset")).containsExactlyInAnyOrder("APPROVAL", "APPROVAL_WITH_CONDITIONS");
-		assertThat(outcomesOf(CLOSURE_MODEL, "flow_decision_gateway_to_no_permit")).containsExactlyInAnyOrder("REJECTED", "DISMISSED", "INADMISSIBLE");
-		assertThat(outcomesOf(CLOSURE_MODEL, "flow_decision_gateway_to_wait")).containsExactly(DECISION_OUTCOME_NONE);
+	/** A change or a closure of a permit is granted whole or not at all. */
+	@ParameterizedTest
+	@CsvSource({
+		"alcohol-serving-change, flow_decision_gateway_to_update_asset",
+		"tobacco-sales-change, flow_decision_gateway_to_update_asset",
+		"tobacco-sales-closure, flow_decision_gateway_to_close_asset"
+	})
+	void anExistingPermitKnowsNoPartialApproval(final String process, final String flowToPermit) throws Exception {
+		final var model = "processmodels/application/%s.bpmn".formatted(process);
+
+		assertThat(outcomesOf(model, flowToPermit)).containsExactlyInAnyOrder("APPROVAL", "APPROVAL_WITH_CONDITIONS");
+		assertThat(outcomesOf(model, "flow_decision_gateway_to_no_permit")).containsExactlyInAnyOrder("REJECTED", "DISMISSED", "INADMISSIBLE");
+		assertThat(outcomesOf(model, "flow_decision_gateway_to_wait")).containsExactly(DECISION_OUTCOME_NONE);
 	}
 
 	@Test

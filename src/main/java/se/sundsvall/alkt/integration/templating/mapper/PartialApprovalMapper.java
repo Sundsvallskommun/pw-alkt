@@ -31,6 +31,7 @@ import static se.sundsvall.alkt.util.JsonText.text;
 public final class PartialApprovalMapper {
 
 	private static final String NOT_GRANTED = "Ej beviljat";
+	private static final String NO_JUSTIFICATION = "Motivering saknas i beslutet. Kontakta handläggaren för att få veta skälen.";
 	private static final String PUBLIC = "PUBLIC";
 	private static final String CLOSED_COMPANY = "CLOSED_COMPANY";
 	private static final String INDOOR = "INDOOR";
@@ -74,7 +75,7 @@ public final class PartialApprovalMapper {
 		put(parameters, "validFrom", text(permitDecision.path("validFrom")));
 		put(parameters, "issuedByName", text(issuedBy.path("name")));
 		put(parameters, "issuedByUnit", text(issuedBy.path("unit")));
-		parameters.put("justification", decision.getJustification());
+		parameters.put("justification", StringUtils.defaultIfBlank(decision.getJustification(), NO_JUSTIFICATION));
 		parameters.put("changes", toChanges(form, permit));
 		return parameters;
 	}

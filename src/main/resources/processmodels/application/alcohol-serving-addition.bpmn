@@ -222,7 +222,7 @@
         <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${decisionOutcome != 'PARTIAL_APPROVAL'}</bpmn:conditionExpression>
       </bpmn:sequenceFlow>
       <bpmn:serviceTask id="external_task_create_partial_approval_document" name="Create partial approval document" camunda:type="external" camunda:topic="CreatePartialApprovalDocumentTask">
-        <bpmn:documentation>Compares the application with the permit, renders what differs, the justification of the decision and how to appeal as a PDF, and attaches it to the errand. Stops when the decision has no justification.</bpmn:documentation>
+        <bpmn:documentation>Compares the application with the permit, renders what differs, the justification of the decision and how to appeal as a PDF, and attaches it to the errand. Says so in the document when the decision has no justification.</bpmn:documentation>
         <bpmn:incoming>flow_decision_partial_approval_to_create_document</bpmn:incoming>
         <bpmn:outgoing>flow_decision_create_document_to_publish_document</bpmn:outgoing>
       </bpmn:serviceTask>

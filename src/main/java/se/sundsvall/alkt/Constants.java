@@ -56,8 +56,8 @@ public final class Constants {
 		DECISION_OUTCOME_APPROVAL,
 		DECISION_OUTCOME_APPROVAL_WITH_CONDITIONS,
 		DECISION_OUTCOME_PARTIAL_APPROVAL);
-	// A closure is granted whole or not at all.
-	public static final Set<String> CLOSURE_DECISION_OUTCOMES = Set.of(
+	// A change or a closure of a permit is granted whole or not at all.
+	public static final Set<String> EXISTING_PERMIT_DECISION_OUTCOMES = Set.of(
 		DECISION_OUTCOME_APPROVAL,
 		DECISION_OUTCOME_APPROVAL_WITH_CONDITIONS,
 		DECISION_OUTCOME_REJECTED,

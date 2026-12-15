@@ -10,7 +10,6 @@ import se.sundsvall.alkt.integration.templating.TemplatingIntegration;
 import se.sundsvall.alkt.service.model.PermitSchema;
 import se.sundsvall.dept44.problem.Problem;
 
-import static org.apache.commons.lang3.StringUtils.isBlank;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static se.sundsvall.alkt.integration.partyassets.mapper.PartyAssetsMapper.findPermitParameter;
 import static se.sundsvall.alkt.integration.supportmanagement.mapper.SupportManagementMapper.findAttachmentId;
@@ -47,9 +46,6 @@ public class PartialApprovalService {
 
 		return findAttachmentId(supportManagementIntegration.getAttachments(municipalityId, namespace, errandId), fileName, decisionCreated)
 			.orElseGet(() -> {
-				if (isBlank(decision.getJustification())) {
-					throw new NonRetryableException("Decision of errand '%s' is a partial approval without a justification to give the permit holder".formatted(errandId));
-				}
 				final var permit = findPermitParameter(partyAssetsIntegration.getAsset(municipalityId, assetId).asset(), schema)
 					.orElseThrow(() -> new NonRetryableException("Asset '%s' has no JSON parameter '%s' to compare the application with".formatted(assetId, schema.getName())));
 				final var pdf = templatingIntegration.renderPdf(toPremisesMunicipalityId(errand), TEMPLATE, toPartialApprovalParameters(schema, permit.getValue(), decision, errand));

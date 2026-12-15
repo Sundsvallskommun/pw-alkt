@@ -140,7 +140,7 @@ class ProcessTypeTest {
 	/** An outcome outside the set of the process is not known, a near miss of a known one included. */
 	@ParameterizedTest
 	@CsvSource({
-		"ALCOHOL_SERVING, WARNING", "ALCOHOL_SERVING, REJECTION", "TOBACCO_SALES_CLOSURE, PARTIAL_APPROVAL", "ALCOHOL_SERVING, approval", "ALCOHOL_SERVING, null",
+		"ALCOHOL_SERVING, WARNING", "ALCOHOL_SERVING, REJECTION", "ALCOHOL_SERVING_CHANGE, PARTIAL_APPROVAL", "TOBACCO_SALES_CHANGE, PARTIAL_APPROVAL", "TOBACCO_SALES_CLOSURE, PARTIAL_APPROVAL", "ALCOHOL_SERVING, approval", "ALCOHOL_SERVING, null",
 		"ACTION_ERRAND, APPROVAL", "ACTION_ERRAND, null"
 	})
 	void isKnownOutcomeDoesNotKnowTheOutcomesOfAnotherProcess(final ProcessType processType, final String outcome) {

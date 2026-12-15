@@ -184,9 +184,9 @@ What is special in this process:
   be activated.
 - Assign restaurant number raises an incident when another errand assigned the number after Resolve restaurant number
   chose it.
-- Create partial approval document raises an incident when the decision has no justification, or when the permit has no
-  JSON parameter to compare with. Without any difference in hours or beverages the document is still made, and tells only
-  the justification and how to appeal.
+- Create partial approval document raises an incident when the permit has no JSON parameter to compare with. A missing
+  justification does not stop it, as the permit is already active. The document then says that the justification is
+  missing. Without any difference in hours or beverages the document is made without the comparison.
 - Publish partial approval document and Publish permit certificate are never skipped. They raise an incident when the PDF
   is not on the errand. A rerun finds the message in the conversation by its text and does not send it again.
 - Send permit certificate raises an incident when `permitCertificateDelivery` already holds `PENDING`, which means an
