@@ -9,7 +9,7 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 import static se.sundsvall.alkt.Constants.ACTION_ERRAND_DECISION_OUTCOMES;
 import static se.sundsvall.alkt.Constants.DECISION_OUTCOMES;
 import static se.sundsvall.alkt.Constants.DECISION_OUTCOME_NONE;
-import static se.sundsvall.alkt.Constants.EXISTING_PERMIT_DECISION_OUTCOMES;
+import static se.sundsvall.alkt.Constants.SERVING_DECISION_OUTCOMES;
 import static se.sundsvall.alkt.service.model.AssetType.ALCOHOL_SERVING_PERMIT;
 import static se.sundsvall.alkt.service.model.AssetType.CATERING_OCCASION_NOTIFICATION;
 import static se.sundsvall.alkt.service.model.AssetType.E_CIGARETTE_SALES_NOTIFICATION;
@@ -22,12 +22,12 @@ import static se.sundsvall.alkt.service.model.AssetType.TOBACCO_SALES_PERMIT;
 /** The processes an errand can start. Each key must match the id of the process in its bpmn schema. */
 public enum ProcessType {
 
-	ALCOHOL_SERVING("alcohol-serving", ALCOHOL_SERVING_PERMIT, null, null),
-	ALCOHOL_SERVING_CHANGE("alcohol-serving-change", ALCOHOL_SERVING_PERMIT, null, "Ändring av serveringstillstånd", EXISTING_PERMIT_DECISION_OUTCOMES),
-	ALCOHOL_SERVING_ADDITION("alcohol-serving-addition", ALCOHOL_SERVING_PERMIT, null, null),
+	ALCOHOL_SERVING("alcohol-serving", ALCOHOL_SERVING_PERMIT, null, null, SERVING_DECISION_OUTCOMES),
+	ALCOHOL_SERVING_CHANGE("alcohol-serving-change", ALCOHOL_SERVING_PERMIT, null, "Ändring av serveringstillstånd"),
+	ALCOHOL_SERVING_ADDITION("alcohol-serving-addition", ALCOHOL_SERVING_PERMIT, null, null, SERVING_DECISION_OUTCOMES),
 	TOBACCO_SALES("tobacco-sales", TOBACCO_SALES_PERMIT, null, null),
-	TOBACCO_SALES_CHANGE("tobacco-sales-change", TOBACCO_SALES_PERMIT, null, "Ändring av tobakstillstånd", EXISTING_PERMIT_DECISION_OUTCOMES),
-	TOBACCO_SALES_CLOSURE("tobacco-sales-closure", TOBACCO_SALES_PERMIT, null, null, EXISTING_PERMIT_DECISION_OUTCOMES),
+	TOBACCO_SALES_CHANGE("tobacco-sales-change", TOBACCO_SALES_PERMIT, null, "Ändring av tobakstillstånd"),
+	TOBACCO_SALES_CLOSURE("tobacco-sales-closure", TOBACCO_SALES_PERMIT, null, null),
 	E_CIGARETTE_SALES("e-cigarette-sales", E_CIGARETTE_SALES_NOTIFICATION, "Anmälan om försäljning av elektroniska cigaretter och påfyllningsbehållare", null),
 	TOBACCO_FREE_NICOTINE_PRODUCT_SALES("tobacco-free-nicotine-product-sales", TOBACCO_FREE_NICOTINE_PRODUCT_SALES_NOTIFICATION, "Anmälan om försäljning av tobaksfria nikotinprodukter", null),
 	LOW_ALCOHOL_BEER_SERVING("low-alcohol-beer-serving", LOW_ALCOHOL_BEER_SERVING_NOTIFICATION, "Anmälan om servering av folköl", null),

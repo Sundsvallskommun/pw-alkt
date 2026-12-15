@@ -19,8 +19,6 @@ import static se.sundsvall.alkt.Constants.PROCESS_VARIABLE_ASSET_ID;
 import static se.sundsvall.alkt.Constants.PROCESS_VARIABLE_ERRAND_ID;
 import static se.sundsvall.alkt.Constants.PROCESS_VARIABLE_MUNICIPALITY_ID;
 import static se.sundsvall.alkt.Constants.PROCESS_VARIABLE_NAMESPACE;
-import static se.sundsvall.alkt.service.model.PermitSchema.ALCOHOL;
-import static se.sundsvall.alkt.service.model.ProcessType.ALCOHOL_SERVING;
 
 @ExtendWith(MockitoExtension.class)
 class CreatePartialApprovalDocumentWorkerTest {
@@ -48,14 +46,13 @@ class CreatePartialApprovalDocumentWorkerTest {
 	private CreatePartialApprovalDocumentWorker worker;
 
 	@Test
-	void createsTheDocumentFromThePermitOfTheProcess() {
+	void createsTheDocumentFromThePermit() {
 		when(externalTaskMock.getVariable(PROCESS_VARIABLE_MUNICIPALITY_ID)).thenReturn(MUNICIPALITY_ID);
 		when(externalTaskMock.getVariable(PROCESS_VARIABLE_NAMESPACE)).thenReturn(NAMESPACE);
 		when(externalTaskMock.getVariable(PROCESS_VARIABLE_ERRAND_ID)).thenReturn(ERRAND_ID);
 		when(externalTaskMock.getVariable(PROCESS_VARIABLE_ASSET_ID)).thenReturn("asset-id");
 		when(externalTaskMock.getActivityId()).thenReturn("external_task_create_partial_approval_document");
-		when(externalTaskMock.getProcessDefinitionKey()).thenReturn(ALCOHOL_SERVING.getKey());
-		when(partialApprovalServiceMock.createDocument(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "asset-id", ALCOHOL)).thenReturn("attachment-id");
+		when(partialApprovalServiceMock.createDocument(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, "asset-id")).thenReturn("attachment-id");
 
 		final var result = worker.executeBusinessLogic(externalTaskMock, externalTaskServiceMock);
 

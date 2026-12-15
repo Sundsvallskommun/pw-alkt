@@ -98,5 +98,5 @@ The outcome a case worker sets on the decision drives the gateways in the models
 `DecisionOutcomeGatewayTest` checks that every model with a decision gateway agrees with them.
 
 `PARTIAL_APPROVAL` grants a permit that differs from what the applicant asked for. It takes the same way to the permit as
-an approval, and the customer also gets a document on what differs. Only `alcohol-serving`,
-`alcohol-serving-addition` and `tobacco-sales` know it. A change or a closure is granted whole or not at all.
+an approval, and the customer also gets a document on what differs. Only `alcohol-serving` and
+`alcohol-serving-addition` know it. A tobacco permit, a change and a closure are granted whole or not at all.

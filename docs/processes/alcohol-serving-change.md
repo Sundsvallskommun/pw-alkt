@@ -72,7 +72,8 @@ phase, which waits for the decision itself.
    4. Send permit certificate (`SendPermitCertificateTask`). Sends the certificate as digital mail when the permit holder
       has a reachable mailbox, and otherwise as a letter to the address on the errand.
    5. Publish permit certificate (`PublishDocumentTask`, input parameters `message` = `permit-certificate` and
-      `documentTitle` = `Tillståndsbevis`). Sends the copy of the certificate on the errand in the same conversation.
+      `documentTitle` = `Tillståndsbevis`). Sends the copy of the certificate on the errand in the
+      external conversation of the errand, which the customer reads on Mina sidor.
 5. Follow up (`follow_up_phase`)
    1. Gate `follow_up_completed`. Waits for the case worker to complete the follow up.
 6. Closure (`closure_phase`)

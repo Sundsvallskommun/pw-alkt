@@ -201,13 +201,13 @@ back to the choice with a refusal in the activity log. An inspection without a p
 
 ### Decision outcomes
 
-|                            Process                             |                 Outcome                 |                                          Result                                           |
-|----------------------------------------------------------------|-----------------------------------------|-------------------------------------------------------------------------------------------|
-| Applications                                                   | `APPROVAL`, `APPROVAL_WITH_CONDITIONS`  | Creates, changes or ends the permit                                                       |
-| `alcohol-serving`, `alcohol-serving-addition`, `tobacco-sales` | `PARTIAL_APPROVAL`                      | Creates the permit and sends the customer a document on what differs from the application |
-| Applications                                                   | `REJECTED`, `DISMISSED`, `INADMISSIBLE` | Ends without a permit                                                                     |
-| `action-errand`                                                | `REPRIMAND`, `WARNING`, `REVOCATION`    | Ends the decision phase                                                                   |
-| Any                                                            | An outcome of another process           | Raises an incident                                                                        |
+|                    Process                    |                 Outcome                 |                                          Result                                           |
+|-----------------------------------------------|-----------------------------------------|-------------------------------------------------------------------------------------------|
+| Applications                                  | `APPROVAL`, `APPROVAL_WITH_CONDITIONS`  | Creates, changes or ends the permit                                                       |
+| `alcohol-serving`, `alcohol-serving-addition` | `PARTIAL_APPROVAL`                      | Creates the permit and sends the customer a document on what differs from the application |
+| Applications                                  | `REJECTED`, `DISMISSED`, `INADMISSIBLE` | Ends without a permit                                                                     |
+| `action-errand`                               | `REPRIMAND`, `WARNING`, `REVOCATION`    | Ends the decision phase                                                                   |
+| Any                                           | An outcome of another process           | Raises an incident                                                                        |
 
 ### Process reconciliation
 
@@ -311,6 +311,7 @@ Configuration is crucial for the application to run successfully. Ensure all nec
   customer-message:
     texts:
       processing-started: Vi har nu börjat handlägga ditt ärende.
+      partial-approval-decision: Din ansökan har delvis beviljats. I det bifogade dokumentet kan du läsa om beslutet, motiveringen och hur du överklagar.
       permit-certificate: Ditt tillståndsbevis är klart. Du hittar det i det bifogade dokumentet.
   process-log:
     steps:

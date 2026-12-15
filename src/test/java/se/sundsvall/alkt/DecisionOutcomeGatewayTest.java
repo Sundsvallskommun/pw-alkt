@@ -19,6 +19,7 @@ import static se.sundsvall.alkt.Constants.ACTION_ERRAND_DECISION_OUTCOMES;
 import static se.sundsvall.alkt.Constants.DECISION_OUTCOMES;
 import static se.sundsvall.alkt.Constants.DECISION_OUTCOMES_CREATING_ASSET;
 import static se.sundsvall.alkt.Constants.DECISION_OUTCOME_NONE;
+import static se.sundsvall.alkt.Constants.SERVING_DECISION_OUTCOMES;
 
 /**
  * The outcomes live both in Constants and in the conditions of the gateway, and an outcome the gateway does not name
@@ -33,8 +34,7 @@ class DecisionOutcomeGatewayTest {
 	private static Stream<Arguments> models() {
 		return Stream.of(
 			Arguments.of("processmodels/application/alcohol-serving.bpmn", "flow_decision_gateway_to_resolve_restaurant_number"),
-			Arguments.of("processmodels/application/alcohol-serving-addition.bpmn", "flow_decision_gateway_to_find_restaurant_number"),
-			Arguments.of("processmodels/application/tobacco-sales.bpmn", "flow_decision_gateway_to_create_asset"));
+			Arguments.of("processmodels/application/alcohol-serving-addition.bpmn", "flow_decision_gateway_to_find_restaurant_number"));
 	}
 
 	private static Stream<String> modelPaths() {
@@ -71,14 +71,15 @@ class DecisionOutcomeGatewayTest {
 		assertThat(model.conditionOf("gateway_partial_approval", "external_task_send_permit_certificate")).isEqualTo("${decisionOutcome != 'PARTIAL_APPROVAL'}");
 	}
 
-	/** A change or a closure of a permit is granted whole or not at all. */
+	/** Only a new serving permit can be granted in part. */
 	@ParameterizedTest
 	@CsvSource({
+		"tobacco-sales, flow_decision_gateway_to_create_asset",
 		"alcohol-serving-change, flow_decision_gateway_to_update_asset",
 		"tobacco-sales-change, flow_decision_gateway_to_update_asset",
 		"tobacco-sales-closure, flow_decision_gateway_to_close_asset"
 	})
-	void anExistingPermitKnowsNoPartialApproval(final String process, final String flowToPermit) throws Exception {
+	void everyOtherPermitKnowsNoPartialApproval(final String process, final String flowToPermit) throws Exception {
 		final var model = "processmodels/application/%s.bpmn".formatted(process);
 
 		assertThat(outcomesOf(model, flowToPermit)).containsExactlyInAnyOrder("APPROVAL", "APPROVAL_WITH_CONDITIONS");
@@ -112,7 +113,7 @@ class DecisionOutcomeGatewayTest {
 			.flatMap(target -> outcomesIn(model.conditionOf(GATEWAY, target)).stream())
 			.collect(Collectors.toSet());
 
-		Stream.of(DECISION_OUTCOMES, ACTION_ERRAND_DECISION_OUTCOMES, gatewayOutcomes)
+		Stream.of(SERVING_DECISION_OUTCOMES, ACTION_ERRAND_DECISION_OUTCOMES, gatewayOutcomes)
 			.flatMap(Collection::stream)
 			.distinct()
 			.forEach(outcome -> assertThat(processType.isKnownOutcome(outcome))

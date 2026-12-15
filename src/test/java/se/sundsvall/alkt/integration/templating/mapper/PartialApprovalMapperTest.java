@@ -13,8 +13,6 @@ import tools.jackson.databind.json.JsonMapper;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.entry;
 import static se.sundsvall.alkt.integration.templating.mapper.PartialApprovalMapper.toPartialApprovalParameters;
-import static se.sundsvall.alkt.service.model.PermitSchema.ALCOHOL;
-import static se.sundsvall.alkt.service.model.PermitSchema.TOBACCO;
 
 class PartialApprovalMapperTest {
 
@@ -51,7 +49,7 @@ class PartialApprovalMapperTest {
 			}
 			""");
 
-		assertThat(toPartialApprovalParameters(ALCOHOL, permit, DECISION, errand)).contains(
+		assertThat(toPartialApprovalParameters(permit, DECISION, errand)).contains(
 			entry("caseNumber", "ALKT-2026-000123"),
 			entry("permitHolderName", "Kajen AB"),
 			entry("permitHolderOrgNumber", "556677-8899"),
@@ -84,7 +82,7 @@ class PartialApprovalMapperTest {
 			{ "servingHours": [{ "audience": "PUBLIC", "location": "INDOOR", "from": "11:00", "to": "01:00" }] }
 			""");
 
-		assertThat(toPartialApprovalParameters(ALCOHOL, permit, DECISION, errand)).containsEntry("changes", List.of(
+		assertThat(toPartialApprovalParameters(permit, DECISION, errand)).containsEntry("changes", List.of(
 			Map.of("label", "Serveringstid utomhus, allmänheten", "applied", "11:00–23:00", "granted", "Ej beviljat")));
 	}
 
@@ -102,23 +100,12 @@ class PartialApprovalMapperTest {
 			{ "servingHours": [{ "from": "11:00", "to": "01:00" }], "beverages": ["WINE", "SPIRITS"] }
 			""");
 
-		assertThat(toPartialApprovalParameters(ALCOHOL, permit, DECISION, errand)).containsEntry("changes", List.of());
+		assertThat(toPartialApprovalParameters(permit, DECISION, errand)).containsEntry("changes", List.of());
 	}
 
 	@Test
 	void aMissingJustificationIsToldInTheDocument() {
-		assertThat(toPartialApprovalParameters(ALCOHOL, json("{}"), new Decision(), errandWithForm("{}")))
+		assertThat(toPartialApprovalParameters(json("{}"), new Decision(), errandWithForm("{}")))
 			.containsEntry("justification", "Motivering saknas i beslutet. Kontakta handläggaren för att få veta skälen.");
-	}
-
-	@Test
-	void aTobaccoPermitNamesThePointOfSale() {
-		final var permit = json("""
-			{ "pointOfSale": { "name": "Tobakshörnan", "address": { "street": "Storgatan 33", "postalCode": "852 30", "city": "Sundsvall" } } }
-			""");
-
-		assertThat(toPartialApprovalParameters(TOBACCO, permit, DECISION, errandWithForm("{}")))
-			.containsEntry("premisesName", "Tobakshörnan")
-			.containsEntry("changes", List.of());
 	}
 }

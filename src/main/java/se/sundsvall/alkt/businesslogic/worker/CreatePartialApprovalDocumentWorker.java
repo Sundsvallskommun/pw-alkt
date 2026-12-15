@@ -26,7 +26,7 @@ public class CreatePartialApprovalDocumentWorker extends AbstractTaskWorker {
 	@Override
 	protected ProcessStateReport executeBusinessLogic(final ExternalTask externalTask, final ExternalTaskService externalTaskService) {
 		final var attachmentId = partialApprovalService.createDocument(getMunicipalityId(externalTask), getNamespace(externalTask), getErrandId(externalTask),
-			externalTask.getVariable(PROCESS_VARIABLE_ASSET_ID), getProcessType(externalTask).getAssetType().getSchema());
+			externalTask.getVariable(PROCESS_VARIABLE_ASSET_ID));
 
 		logInfo("Errand {} has partial approval document {}", sanitizeForLogging(getErrandId(externalTask)), sanitizeForLogging(attachmentId));
 

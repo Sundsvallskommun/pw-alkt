@@ -77,7 +77,7 @@ class PartialApprovalServiceTest {
 		when(templatingIntegrationMock.renderPdf(eq("2281"), eq("partial-approval-decision"), parametersCaptor.capture())).thenReturn(PDF);
 		when(supportManagementIntegrationMock.createPdfAttachment(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, FILE_NAME, PDF)).thenReturn("attachment-id");
 
-		assertThat(service.createDocument(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, ASSET_ID, ALCOHOL)).isEqualTo("attachment-id");
+		assertThat(service.createDocument(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, ASSET_ID)).isEqualTo("attachment-id");
 
 		assertThat(parametersCaptor.getValue())
 			.containsEntry("premisesName", "Restaurang Kajen")
@@ -91,7 +91,7 @@ class PartialApprovalServiceTest {
 		when(supportManagementIntegrationMock.getAttachments(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID))
 			.thenReturn(List.of(new ErrandAttachment().id("uploaded-id").fileName(FILE_NAME).created(DECISION_CREATED.plusMinutes(5))));
 
-		assertThat(service.createDocument(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, ASSET_ID, ALCOHOL)).isEqualTo("uploaded-id");
+		assertThat(service.createDocument(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, ASSET_ID)).isEqualTo("uploaded-id");
 
 		verifyNoInteractions(partyAssetsIntegrationMock, templatingIntegrationMock);
 		verify(supportManagementIntegrationMock, never()).createPdfAttachment(any(), any(), any(), any(), any());

@@ -11,7 +11,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 import org.apache.commons.lang3.StringUtils;
-import se.sundsvall.alkt.service.model.PermitSchema;
 import se.sundsvall.alkt.util.JsonText;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.MissingNode;
@@ -27,7 +26,10 @@ import static se.sundsvall.alkt.integration.templating.mapper.PermitCertificateM
 import static se.sundsvall.alkt.integration.templating.mapper.PermitCertificateMapper.putPlace;
 import static se.sundsvall.alkt.util.JsonText.text;
 
-/** Maps a permit granted in part to the document that tells the permit holder how it differs from the application. */
+/**
+ * Maps a serving permit granted in part to the document that tells the permit holder how it differs from the
+ * application.
+ */
 public final class PartialApprovalMapper {
 
 	private static final String NOT_GRANTED = "Ej beviljat";
@@ -58,7 +60,7 @@ public final class PartialApprovalMapper {
 
 	private PartialApprovalMapper() {}
 
-	public static Map<String, Object> toPartialApprovalParameters(final PermitSchema schema, final JsonNode permit, final Decision decision, final Errand errand) {
+	public static Map<String, Object> toPartialApprovalParameters(final JsonNode permit, final Decision decision, final Errand errand) {
 		final var form = findFormParameter(errand).map(JsonParameter::getValue).orElse(MissingNode.getInstance());
 		final var permitDecision = permit.path("decision");
 		final var issuedBy = permitDecision.path("issuedBy");
@@ -69,7 +71,7 @@ public final class PartialApprovalMapper {
 		parameters.put("applicationType", toCaseType(errand));
 		putPermitHolder(parameters, permitHolder);
 		put(parameters, "permitHolderCareOf", text(permitHolder.path("address").path("careOf")));
-		putPlace(parameters, toPlace(schema, permit));
+		putPlace(parameters, permit.path("premises"));
 		put(parameters, "decisionDate", text(permitDecision.path("decisionDate")));
 		put(parameters, "decisionMaker", text(permitDecision.path("decisionMaker")));
 		put(parameters, "validFrom", text(permitDecision.path("validFrom")));
@@ -78,13 +80,6 @@ public final class PartialApprovalMapper {
 		parameters.put("justification", StringUtils.defaultIfBlank(decision.getJustification(), NO_JUSTIFICATION));
 		parameters.put("changes", toChanges(form, permit));
 		return parameters;
-	}
-
-	private static JsonNode toPlace(final PermitSchema schema, final JsonNode permit) {
-		return switch (schema) {
-			case ALCOHOL -> permit.path("premises");
-			case TOBACCO -> permit.path("pointOfSale");
-		};
 	}
 
 	private static List<Map<String, String>> toChanges(final JsonNode form, final JsonNode permit) {
