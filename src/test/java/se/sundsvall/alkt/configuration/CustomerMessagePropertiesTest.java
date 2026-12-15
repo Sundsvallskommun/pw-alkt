@@ -26,7 +26,7 @@ class CustomerMessagePropertiesTest {
 			entry("notification-registered",
 				"Din anmälan är nu registrerad. Om vi behöver mer information från dig kontaktar vi dig. Det här meddelandet är skickat automatiskt och behöver inte besvaras."),
 			entry("partial-approval-decision",
-				"Din ansökan har delvis beviljats. I det bifogade dokumentet ser du vad som skiljer sig från din ansökan och hur du överklagar."),
+				"Din ansökan har delvis beviljats. I det bifogade dokumentet kan du läsa om beslutet, motiveringen och hur du överklagar."),
 			entry("permit-certificate", "Ditt tillståndsbevis är klart. Du hittar det i det bifogade dokumentet."));
 	}
 }

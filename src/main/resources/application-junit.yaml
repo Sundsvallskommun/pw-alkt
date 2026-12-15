@@ -58,7 +58,7 @@ customer-message:
     processing-started: "Vi har nu börjat handlägga ditt ärende. Om vi behöver mer information från dig kontaktar vi dig. Det här meddelandet är skickat automatiskt och behöver inte besvaras."
     notification-received: "Vi har tagit emot din anmälan. Du får ett nytt meddelande när anmälan är registrerad. Det här meddelandet är skickat automatiskt och behöver inte besvaras."
     notification-registered: "Din anmälan är nu registrerad. Om vi behöver mer information från dig kontaktar vi dig. Det här meddelandet är skickat automatiskt och behöver inte besvaras."
-    partial-approval-decision: "Din ansökan har delvis beviljats. I det bifogade dokumentet ser du vad som skiljer sig från din ansökan och hur du överklagar."
+    partial-approval-decision: "Din ansökan har delvis beviljats. I det bifogade dokumentet kan du läsa om beslutet, motiveringen och hur du överklagar."
     permit-certificate: "Ditt tillståndsbevis är klart. Du hittar det i det bifogade dokumentet."
 process-log:
   steps:

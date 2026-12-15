@@ -25,7 +25,7 @@
 				"bodyPatterns": [
 					{
 						"equalToJson": {
-							"content": "Din ansökan har delvis beviljats. I det bifogade dokumentet ser du vad som skiljer sig från din ansökan och hur du överklagar.",
+							"content": "Din ansökan har delvis beviljats. I det bifogade dokumentet kan du läsa om beslutet, motiveringen och hur du överklagar.",
 							"attachmentIds": [
 								"e4f2a1b3-8c5e-4f6a-9b27-3eaf6c8d1f94"
 							]
