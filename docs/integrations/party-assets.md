@@ -6,17 +6,19 @@ A permit carries its data as a JSON parameter and its certificate as an attachme
 ## Used by
 
 All calls go through `src/main/java/se/sundsvall/alkt/service/AssetService.java`, except the certificate download in
-`src/main/java/se/sundsvall/alkt/service/PermitCertificateService.java`.
+`src/main/java/se/sundsvall/alkt/service/PermitCertificateService.java` and the read of the granted permit in
+`src/main/java/se/sundsvall/alkt/service/PartialApprovalService.java`.
 
-|            Topic            |                                    Caller                                    |                                                    What it does in party-assets                                                    |
-|-----------------------------|------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
-| `CreateAssetTask`           | `AssetService.findOrCreateAsset`                                             | finds the asset an earlier attempt made, or creates a draft, adds the decision's attachments and the certificate, and activates it |
-| `UpdateAssetTask`           | `AssetService.updateAsset`                                                   | reads the permit the errand names, writes the changed permit and replaces its certificate                                          |
-| `CheckPermitTask`           | `AssetService.checkPermit`                                                   | reads the permit the errand names and checks that it is active or expired                                                          |
-| `CloseAssetTask`            | `AssetService.closeAsset`                                                    | ends the permit the errand names                                                                                                   |
-| `CreateChangeDraftTask`     | `DecisionService.createChangeDraft` through `AssetService.getPermitToChange` | reads the permit the change errand names                                                                                           |
-| `CreateDecisionBasisTask`   | `DecisionBasisService` through `AssetService.findPermitJson`                 | reads the JSON parameter of the permit the errand names, if it names one                                                           |
-| `SendPermitCertificateTask` | `PermitCertificateService.sendCertificate`                                   | downloads the certificate to send it to the permit holder                                                                          |
+|                Topic                |                                    Caller                                    |                                                    What it does in party-assets                                                    |
+|-------------------------------------|------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| `CreateAssetTask`                   | `AssetService.findOrCreateAsset`                                             | finds the asset an earlier attempt made, or creates a draft, adds the decision's attachments and the certificate, and activates it |
+| `UpdateAssetTask`                   | `AssetService.updateAsset`                                                   | reads the permit the errand names, writes the changed permit and replaces its certificate                                          |
+| `CheckPermitTask`                   | `AssetService.checkPermit`                                                   | reads the permit the errand names and checks that it is active or expired                                                          |
+| `CloseAssetTask`                    | `AssetService.closeAsset`                                                    | ends the permit the errand names                                                                                                   |
+| `CreateChangeDraftTask`             | `DecisionService.createChangeDraft` through `AssetService.getPermitToChange` | reads the permit the change errand names                                                                                           |
+| `CreateDecisionBasisTask`           | `DecisionBasisService` through `AssetService.findPermitJson`                 | reads the JSON parameter of the permit the errand names, if it names one                                                           |
+| `CreatePartialApprovalDocumentTask` | `PartialApprovalService.createDocument`                                      | reads the permit the process just created or changed, to compare the application with it                                           |
+| `SendPermitCertificateTask`         | `PermitCertificateService.sendCertificate`                                   | downloads the certificate to send it to the permit holder                                                                          |
 
 The process files list which processes run each topic, for example [alcohol-serving](../processes/alcohol-serving.md),
 [alcohol-serving-change](../processes/alcohol-serving-change.md) and
@@ -24,18 +26,18 @@ The process files list which processes run each topic, for example [alcohol-serv
 
 ## Calls
 
-|                           Method and path                           |                                                      Used for                                                       |
-|---------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
-| `GET /{municipalityId}/assets?partyId=&assetId=`                    | finds the asset a rerun of `CreateAssetTask` made, by the permit holder's party id and the decision id as `assetId` |
-| `GET /{municipalityId}/assets/{id}`                                 | reads the asset the errand names in its parameter `assetId`, with its `ETag`                                        |
-| `PATCH /{municipalityId}/assets/{id}`                               | changes or ends the asset, with the `ETag` in `If-Match`                                                            |
-| `GET /{municipalityId}/asset-drafts?partyId=&assetId=`              | finds drafts left by an earlier attempt                                                                             |
-| `DELETE /{municipalityId}/assets/{id}`                              | removes such a draft, or a draft that could not be completed                                                        |
-| `POST /{municipalityId}/asset-drafts?sourceReference=`              | creates the draft, with a relation to the errand as `sourceReference`                                               |
-| `PATCH /{municipalityId}/asset-drafts/{id}`                         | activates the draft (status `ACTIVE`)                                                                               |
-| `POST /{municipalityId}/assets/{assetId}/attachments`               | adds an attachment (multipart parts `attachment`, `category`, `replaces`)                                           |
-| `GET /{municipalityId}/assets/{assetId}/attachments`                | lists the attachments, to find the certificate (category `Tillståndsbevis`)                                         |
-| `GET /{municipalityId}/assets/{assetId}/attachments/{attachmentId}` | downloads the certificate                                                                                           |
+|                           Method and path                           |                                                          Used for                                                          |
+|---------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------|
+| `GET /{municipalityId}/assets?partyId=&assetId=`                    | finds the asset a rerun of `CreateAssetTask` made, by the permit holder's party id and the decision id as `assetId`        |
+| `GET /{municipalityId}/assets/{id}`                                 | reads the asset the errand names in its parameter `assetId`, or the permit the process created or changed, with its `ETag` |
+| `PATCH /{municipalityId}/assets/{id}`                               | changes or ends the asset, with the `ETag` in `If-Match`                                                                   |
+| `GET /{municipalityId}/asset-drafts?partyId=&assetId=`              | finds drafts left by an earlier attempt                                                                                    |
+| `DELETE /{municipalityId}/assets/{id}`                              | removes such a draft, or a draft that could not be completed                                                               |
+| `POST /{municipalityId}/asset-drafts?sourceReference=`              | creates the draft, with a relation to the errand as `sourceReference`                                                      |
+| `PATCH /{municipalityId}/asset-drafts/{id}`                         | activates the draft (status `ACTIVE`)                                                                                      |
+| `POST /{municipalityId}/assets/{assetId}/attachments`               | adds an attachment (multipart parts `attachment`, `category`, `replaces`)                                                  |
+| `GET /{municipalityId}/assets/{assetId}/attachments`                | lists the attachments, to find the certificate (category `Tillståndsbevis`)                                                |
+| `GET /{municipalityId}/assets/{assetId}/attachments/{attachmentId}` | downloads the certificate                                                                                                  |
 
 All calls use the municipality of the errand.
 

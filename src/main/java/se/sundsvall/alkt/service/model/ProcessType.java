@@ -7,6 +7,7 @@ import se.sundsvall.alkt.exception.NonRetryableException;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 import static se.sundsvall.alkt.Constants.ACTION_ERRAND_DECISION_OUTCOMES;
+import static se.sundsvall.alkt.Constants.CLOSURE_DECISION_OUTCOMES;
 import static se.sundsvall.alkt.Constants.DECISION_OUTCOMES;
 import static se.sundsvall.alkt.Constants.DECISION_OUTCOME_NONE;
 import static se.sundsvall.alkt.service.model.AssetType.ALCOHOL_SERVING_PERMIT;
@@ -26,7 +27,7 @@ public enum ProcessType {
 	ALCOHOL_SERVING_ADDITION("alcohol-serving-addition", ALCOHOL_SERVING_PERMIT, null, null),
 	TOBACCO_SALES("tobacco-sales", TOBACCO_SALES_PERMIT, null, null),
 	TOBACCO_SALES_CHANGE("tobacco-sales-change", TOBACCO_SALES_PERMIT, null, "Ändring av tobakstillstånd"),
-	TOBACCO_SALES_CLOSURE("tobacco-sales-closure", TOBACCO_SALES_PERMIT, null, null),
+	TOBACCO_SALES_CLOSURE("tobacco-sales-closure", TOBACCO_SALES_PERMIT, null, null, CLOSURE_DECISION_OUTCOMES),
 	E_CIGARETTE_SALES("e-cigarette-sales", E_CIGARETTE_SALES_NOTIFICATION, "Anmälan om försäljning av elektroniska cigaretter och påfyllningsbehållare", null),
 	TOBACCO_FREE_NICOTINE_PRODUCT_SALES("tobacco-free-nicotine-product-sales", TOBACCO_FREE_NICOTINE_PRODUCT_SALES_NOTIFICATION, "Anmälan om försäljning av tobaksfria nikotinprodukter", null),
 	LOW_ALCOHOL_BEER_SERVING("low-alcohol-beer-serving", LOW_ALCOHOL_BEER_SERVING_NOTIFICATION, "Anmälan om servering av folköl", null),

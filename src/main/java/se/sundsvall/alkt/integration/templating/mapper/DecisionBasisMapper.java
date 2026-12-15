@@ -283,7 +283,7 @@ public final class DecisionBasisMapper {
 		return Stream.of(postalCode, city).filter(StringUtils::isNotBlank).collect(joining(" "));
 	}
 
-	private static String toCaseType(final Errand errand) {
+	static String toCaseType(final Errand errand) {
 		final var labels = Optional.ofNullable(errand.getLabels()).orElse(emptyList());
 		return Stream.of("SUBTYPE", "TYPE")
 			.flatMap(classification -> labels.stream().filter(label -> classification.equals(label.getClassification())))
@@ -328,7 +328,7 @@ public final class DecisionBasisMapper {
 		return from.or(() -> to).map(either -> "%s – %s".formatted(from.orElse(""), to.orElse("")));
 	}
 
-	private static Optional<String> toTimeRange(final JsonNode range) {
+	static Optional<String> toTimeRange(final JsonNode range) {
 		final var from = toClock(range.path("from"));
 		final var to = toClock(range.path("to"));
 		return from.or(() -> to).map(either -> "%s–%s".formatted(from.orElse(""), to.orElse("")));

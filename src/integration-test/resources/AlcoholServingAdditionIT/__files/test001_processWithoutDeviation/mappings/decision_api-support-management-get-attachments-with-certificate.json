@@ -1,0 +1,29 @@
+{
+	"name": "decision_api-support-management-get-attachments-with-certificate",
+	"priority": 1,
+	"scenarioName": "attachments",
+	"requiredScenarioState": "certificate uploaded",
+	"request": {
+		"method": "GET",
+		"urlPath": "/api-support-management/2281/ALKT/errands/0b93f26d-8c47-4e51-b27a-9d4c5e6f7081/attachments",
+		"headers": {
+			"X-Sent-By": {
+				"equalTo": "pw-alkt; type=processEngine"
+			}
+		}
+	},
+	"response": {
+		"headers": {
+			"Content-Type": "application/json"
+		},
+		"jsonBody": [
+			{
+				"id": "c3e1f0a2-7b4d-4e59-8a16-2d9f5b7c0e83",
+				"fileName": "Tillståndsbevis ALKT-2026-000001.pdf",
+				"mimeType": "application/pdf",
+				"created": "2026-09-20T10:05:00+02:00"
+			}
+		],
+		"status": 200
+	}
+}

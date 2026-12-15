@@ -80,7 +80,9 @@ class AlcoholServingAdditionIT extends AbstractOperatonAppTest {
 				tuple("Decision outcome", "gateway_decision_outcome"),
 				tuple("Find restaurant number", "external_task_find_restaurant_number"),
 				tuple("Create asset", "external_task_create_asset"),
+				tuple("Partial approval?", "gateway_partial_approval"),
 				tuple("Send permit certificate", "external_task_send_permit_certificate"),
+				tuple("Publish permit certificate", "external_task_publish_permit_certificate"),
 				tuple("End decision phase", "end_decision_phase"),
 
 				// Follow up

@@ -96,3 +96,7 @@ stands, or an instance that ended or was deleted. The windows are `reconciliatio
 
 The outcome a case worker sets on the decision drives the gateways in the models. The values are in `Constants`, and
 `DecisionOutcomeGatewayTest` checks that every model with a decision gateway agrees with them.
+
+`PARTIAL_APPROVAL` grants a permit that differs from what the applicant asked for. It takes the same way to the permit as
+an approval, and the customer also gets a document on what differs. `tobacco-sales-closure` and `action-errand` do not
+know it.

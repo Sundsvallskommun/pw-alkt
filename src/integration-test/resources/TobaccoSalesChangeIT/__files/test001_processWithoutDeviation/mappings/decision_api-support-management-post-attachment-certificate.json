@@ -1,5 +1,7 @@
 {
 	"name": "decision_api-support-management-post-attachment-certificate",
+	"scenarioName": "attachments",
+	"newScenarioState": "certificate uploaded",
 	"request": {
 		"method": "POST",
 		"urlPath": "/api-support-management/2281/ALKT/errands/9e6b0c45-1f72-4a83-b5d9-8c2e4f7a10b3/attachments",

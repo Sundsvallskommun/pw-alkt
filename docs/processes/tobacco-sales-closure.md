@@ -149,7 +149,8 @@ What is special in this process:
   step is skipped through its boundary event and the skip is alerted to Slack.
 - A missing case number in Timrå is not a failure. Check case number logs a rejection and the process goes back to the
   review gate. An errand without `premisesMunicipalityId` raises an incident.
-- Check decision raises an incident for an outcome that is not one of the outcomes above.
+- Check decision raises an incident for an outcome that is not one of the outcomes above. `PARTIAL_APPROVAL` is one of
+  those, as a closure is granted whole or not at all.
 - Close asset makes the same checks of the permit as Check permit. It also raises an incident when the last day would
   fall before the day the permit was issued.
 

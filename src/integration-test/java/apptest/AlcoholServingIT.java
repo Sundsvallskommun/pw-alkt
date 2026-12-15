@@ -123,7 +123,9 @@ class AlcoholServingIT extends AbstractOperatonAppTest {
 				tuple("Resolve restaurant number", "external_task_resolve_restaurant_number"),
 				tuple("Create asset", "external_task_create_asset"),
 				tuple("Assign restaurant number", "external_task_assign_restaurant_number"),
+				tuple("Partial approval?", "gateway_partial_approval"),
 				tuple("Send permit certificate", "external_task_send_permit_certificate"),
+				tuple("Publish permit certificate", "external_task_publish_permit_certificate"),
 				tuple("End decision phase", "end_decision_phase"),
 
 				// Follow up
@@ -388,6 +390,29 @@ class AlcoholServingIT extends AbstractOperatonAppTest {
 		wiremock.verify(0, patchRequestedFor(urlPathMatching("/api-party-assets/2281/asset-drafts/.*")));
 		wiremock.verify(0, postRequestedFor(urlPathMatching("/api-party-assets/2281/assets/.*/attachments")));
 		wiremock.verify(0, deleteRequestedFor(urlPathMatching("/api-party-assets/2281/assets/.*")));
+	}
+
+	/**
+	 * Applied for until 04:00 and granted until 03:00. Only the permit certificate goes as digital mail, while both
+	 * documents go to the conversation with the customer.
+	 */
+	@Test
+	void test014_partialApprovalPublishesTheDocument() throws JacksonException {
+		final var processInstanceId = runUntilTheDecision();
+		completePhase(ERRAND_ID, processInstanceId, ALCOHOL_SERVING.getKey(), "follow_up");
+		completePhase(ERRAND_ID, processInstanceId, ALCOHOL_SERVING.getKey(), "closure");
+
+		awaitProcessCompleted(processInstanceId);
+
+		assertWaitingReportsInOrder("registration_phase", "review_phase", "investigation_phase", "decision_phase", "follow_up_phase", "closure_phase");
+		verifyAllStubs();
+		wiremock.verify(1, postRequestedFor(urlPathMatching("/api-messaging/.*/digital-mail"))
+			.withRequestBody(matchingJsonPath("$.attachments.length()", equalTo("1"))));
+
+		assertThat(getProcessInstanceRoute(processInstanceId))
+			.extracting(HistoricActivityInstanceDto::getActivityId)
+			.containsSubsequence("external_task_create_asset", "external_task_assign_restaurant_number", "external_task_create_partial_approval_document",
+				"external_task_publish_partial_approval_document", "external_task_send_permit_certificate", "external_task_publish_permit_certificate");
 	}
 
 	private String runUntilTheDecision() throws JacksonException {

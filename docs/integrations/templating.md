@@ -1,7 +1,7 @@
 # templating
 
 Templating renders the PDFs the processes put on the errand or on the permit: the submission PDF, the decision basis,
-the permit certificate and the inspection protocol. pw-alkt sends a template id and its parameters and gets the PDF
+the permit certificate, the partial approval document and the inspection protocol. pw-alkt sends a template id and its parameters and gets the PDF
 back.
 
 ## Used by
@@ -11,6 +11,7 @@ back.
 | `src/main/java/se/sundsvall/alkt/service/SubmissionPdfService.java`      | `CreateSubmissionPdfTask`            | `alkt.form-pdf`, version `1.0`                                                                                                                                                                               |
 | `src/main/java/se/sundsvall/alkt/service/DecisionBasisService.java`      | `CreateDecisionBasisTask`            | the input parameter `decisionBasisTemplate` of the step in the BPMN model                                                                                                                                    |
 | `src/main/java/se/sundsvall/alkt/service/AssetService.java`              | `CreateAssetTask`, `UpdateAssetTask` | the certificate template of the asset type (`src/main/java/se/sundsvall/alkt/service/model/AssetType.java`): `serving-permit-certificate` or `tobacco-permit-certificate`. Notifications get no certificate. |
+| `src/main/java/se/sundsvall/alkt/service/PartialApprovalService.java`    | `CreatePartialApprovalDocumentTask`  | `partial-approval-decision`                                                                                                                                                                                  |
 | `src/main/java/se/sundsvall/alkt/service/InspectionProtocolService.java` | `CreateProtocolTask`                 | `aot-external-inspection-protocol` or `aot-internal-inspection-protocol`, by the type of the investigation                                                                                                   |
 
 The process files list which processes run each topic, for example [alcohol-serving](../processes/alcohol-serving.md)

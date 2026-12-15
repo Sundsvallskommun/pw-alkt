@@ -57,12 +57,23 @@ phase, which waits for the decision itself.
    2. Gateway `Decision outcome`:
       - `NONE`: event-based gateway `Await decision`. Either the message `decision_updated` or the timer `Every hour`
         (`PT1H`) takes the process back to step 1.
-      - `APPROVAL` or `APPROVAL_WITH_CONDITIONS`: steps 3 and 4.
+      - `APPROVAL`, `APPROVAL_WITH_CONDITIONS` or `PARTIAL_APPROVAL`: the steps from 3 on.
       - `REJECTED`, `DISMISSED` or `INADMISSIBLE`: the phase ends without a permit.
    3. Create asset (`CreateAssetTask`). Creates the permit in party-assets from the JSON parameter of the decision, with
       a permit certificate, and uploads a copy of the certificate to the errand as `Tillståndsbevis <case number>.pdf`.
-   4. Send permit certificate (`SendPermitCertificateTask`). Sends the certificate as digital mail when the permit holder
+   4. Gateway `Partial approval?`. `PARTIAL_APPROVAL` goes through steps 5 and 6. Every other outcome goes straight to
+      step 7.
+   5. Create partial approval document (`CreatePartialApprovalDocumentTask`). Compares the hours and the beverages in the
+      application with the permit in party-assets, and renders what differs, the justification of the decision and how to
+      appeal. Attaches the PDF to the errand as `Beslut om delvis bifall <case number>.pdf`. Why it runs after the permit is
+      in [ADR 0001](../adr/0001-partial-approval-document-after-the-permit.md).
+   6. Publish partial approval document (`PublishDocumentTask`, input parameters `message` = `partial-approval-decision` and
+      `documentTitle` = `Beslut om delvis bifall`). Sends the document in the external conversation of the errand, which
+      the customer reads on Mina sidor. It is not sent as digital mail or as a letter.
+   7. Send permit certificate (`SendPermitCertificateTask`). Sends the certificate as digital mail when the permit holder
       has a reachable mailbox, and otherwise as a letter to the address on the errand.
+   8. Publish permit certificate (`PublishDocumentTask`, input parameters `message` = `permit-certificate` and
+      `documentTitle` = `Tillståndsbevis`). Sends the copy of the certificate on the errand in the same conversation.
 5. Follow up (`follow_up_phase`)
    1. Gate `follow_up_completed`. Waits for the case worker to complete the follow up.
 6. Closure (`closure_phase`)
@@ -82,18 +93,20 @@ Every class is in `src/main/java/se/sundsvall/alkt/businesslogic/worker/` and ex
 reports each run to [support-management](../integrations/support-management.md). The table lists the integrations the
 step itself calls.
 
-|            Topic            |             Class             |                                                                                                                                                              Integrations                                                                                                                                                               |
-|-----------------------------|-------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `CreateSubmissionPdfTask`   | `CreateSubmissionPdfWorker`   | [support-management](../integrations/support-management.md), [json-schema](../integrations/json-schema.md), [templating](../integrations/templating.md), [party](../integrations/party.md)                                                                                                                                              |
-| `NotifyCustomerTask`        | `NotifyCustomerWorker`        | [support-management](../integrations/support-management.md)                                                                                                                                                                                                                                                                             |
-| `CheckCaseNumberTask`       | `CheckCaseNumberWorker`       | [support-management](../integrations/support-management.md)                                                                                                                                                                                                                                                                             |
-| `SetCompleteAtTask`         | `SetCompleteAtWorker`         | [support-management](../integrations/support-management.md)                                                                                                                                                                                                                                                                             |
-| `CreateDecisionBasisTask`   | `CreateDecisionBasisWorker`   | [support-management](../integrations/support-management.md), [templating](../integrations/templating.md), [party](../integrations/party.md), [json-schema](../integrations/json-schema.md), [employee](../integrations/employee.md), [party-assets](../integrations/party-assets.md) when the errand parameter `assetId` names a permit |
-| `CheckDecisionTask`         | `CheckDecisionWorker`         | [support-management](../integrations/support-management.md)                                                                                                                                                                                                                                                                             |
-| `CreateAssetTask`           | `CreateAssetWorker`           | [support-management](../integrations/support-management.md), [party-assets](../integrations/party-assets.md), [templating](../integrations/templating.md)                                                                                                                                                                               |
-| `SendPermitCertificateTask` | `SendPermitCertificateWorker` | [support-management](../integrations/support-management.md), [party-assets](../integrations/party-assets.md), [messaging](../integrations/messaging.md)                                                                                                                                                                                 |
-| `CompleteProcessTask`       | `CompleteProcessWorker`       | [support-management](../integrations/support-management.md)                                                                                                                                                                                                                                                                             |
-| `CancelProcessTask`         | `CancelProcessWorker`         | [support-management](../integrations/support-management.md)                                                                                                                                                                                                                                                                             |
+|                Topic                |                 Class                 |                                                                                                                                                              Integrations                                                                                                                                                               |
+|-------------------------------------|---------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `CreateSubmissionPdfTask`           | `CreateSubmissionPdfWorker`           | [support-management](../integrations/support-management.md), [json-schema](../integrations/json-schema.md), [templating](../integrations/templating.md), [party](../integrations/party.md)                                                                                                                                              |
+| `NotifyCustomerTask`                | `NotifyCustomerWorker`                | [support-management](../integrations/support-management.md)                                                                                                                                                                                                                                                                             |
+| `CheckCaseNumberTask`               | `CheckCaseNumberWorker`               | [support-management](../integrations/support-management.md)                                                                                                                                                                                                                                                                             |
+| `SetCompleteAtTask`                 | `SetCompleteAtWorker`                 | [support-management](../integrations/support-management.md)                                                                                                                                                                                                                                                                             |
+| `CreateDecisionBasisTask`           | `CreateDecisionBasisWorker`           | [support-management](../integrations/support-management.md), [templating](../integrations/templating.md), [party](../integrations/party.md), [json-schema](../integrations/json-schema.md), [employee](../integrations/employee.md), [party-assets](../integrations/party-assets.md) when the errand parameter `assetId` names a permit |
+| `CheckDecisionTask`                 | `CheckDecisionWorker`                 | [support-management](../integrations/support-management.md)                                                                                                                                                                                                                                                                             |
+| `CreateAssetTask`                   | `CreateAssetWorker`                   | [support-management](../integrations/support-management.md), [party-assets](../integrations/party-assets.md), [templating](../integrations/templating.md)                                                                                                                                                                               |
+| `CreatePartialApprovalDocumentTask` | `CreatePartialApprovalDocumentWorker` | [support-management](../integrations/support-management.md), [party-assets](../integrations/party-assets.md), [templating](../integrations/templating.md)                                                                                                                                                                               |
+| `PublishDocumentTask`               | `PublishDocumentWorker`               | [support-management](../integrations/support-management.md)                                                                                                                                                                                                                                                                             |
+| `SendPermitCertificateTask`         | `SendPermitCertificateWorker`         | [support-management](../integrations/support-management.md), [party-assets](../integrations/party-assets.md), [messaging](../integrations/messaging.md)                                                                                                                                                                                 |
+| `CompleteProcessTask`               | `CompleteProcessWorker`               | [support-management](../integrations/support-management.md)                                                                                                                                                                                                                                                                             |
+| `CancelProcessTask`                 | `CancelProcessWorker`                 | [support-management](../integrations/support-management.md)                                                                                                                                                                                                                                                                             |
 
 ## Messages and variables
 
@@ -114,14 +127,15 @@ The awaiting signals reported to Support Management are read from the message su
 
 The model also defines the BPMN error `step_skipped`, which the boundary events of the skippable steps catch.
 
-|                        Variable                        |                  Set by                   |                                 Read by                                 |
-|--------------------------------------------------------|-------------------------------------------|-------------------------------------------------------------------------|
-| `municipalityId`, `namespace`, `errandId`, `requestId` | The start                                 | Every worker. `requestId` is the request id of the calls a worker makes |
-| `message` (input parameter)                            | The model, `processing-started`           | `NotifyCustomerWorker`, as the key under `customer-message.texts`       |
-| `decisionBasisTemplate` (input parameter)              | The model, `tobacco-sales-decision-basis` | `CreateDecisionBasisWorker`, as the template in templating              |
-| `caseNumberAccepted`                                   | `CheckCaseNumberWorker`                   | Gateway `Case number accepted?`                                         |
-| `decisionOutcome`                                      | `CheckDecisionWorker`                     | Gateway `Decision outcome`                                              |
-| `assetId`                                              | `CreateAssetWorker`                       | `SendPermitCertificateWorker`                                           |
+|                        Variable                        |                  Set by                   |                                                  Read by                                                  |
+|--------------------------------------------------------|-------------------------------------------|-----------------------------------------------------------------------------------------------------------|
+| `municipalityId`, `namespace`, `errandId`, `requestId` | The start                                 | Every worker. `requestId` is the request id of the calls a worker makes                                   |
+| `message` (input parameter)                            | The model, `processing-started`           | `NotifyCustomerWorker`, as the key under `customer-message.texts`                                         |
+| `message`, `documentTitle` (input parameters)          | The model, in the two publish steps       | `PublishDocumentWorker`, as the key under `customer-message.texts` and the title of the PDF on the errand |
+| `decisionBasisTemplate` (input parameter)              | The model, `tobacco-sales-decision-basis` | `CreateDecisionBasisWorker`, as the template in templating                                                |
+| `caseNumberAccepted`                                   | `CheckCaseNumberWorker`                   | Gateway `Case number accepted?`                                                                           |
+| `decisionOutcome`                                      | `CheckDecisionWorker`                     | Gateways `Decision outcome` and `Partial approval?`                                                       |
+| `assetId`                                              | `CreateAssetWorker`                       | `CreatePartialApprovalDocumentWorker`, `SendPermitCertificateWorker`                                      |
 
 Errand parameters in Support Management:
 
@@ -131,7 +145,7 @@ Errand parameters in Support Management:
 - `permitCertificateDelivery` is written by Send permit certificate. It holds `PENDING` during the send, then the channel
   and the message id.
 
-The texts under `customer-message.texts` are set in the configuration of each environment, not in `src/main/resources/application.yaml`. A missing text makes `CustomerMessageService` throw `NonRetryableException`, and the step is skipped with a Slack alert.
+The texts under `customer-message.texts` are set in the configuration of each environment, not in `src/main/resources/application.yaml`. A missing text makes `CustomerMessageService` throw `NonRetryableException`. Notify customer is then skipped with a Slack alert, while the publish steps raise an incident. An environment without the text `permit-certificate` therefore stops every granted application, after the certificate has gone out as mail.
 
 The letters under `permit-certificate.letters` are set in the configuration of each environment. `PermitCertificateLetterCheck` stops the service at startup when a process that sends the permit certificate has no letter.
 
@@ -157,6 +171,11 @@ What is special in this process:
 - Check decision raises an incident for an outcome that is not one of the outcomes above.
 - Create asset raises an incident when the decision is valid to a date that is not after today, as the permit could not
   be activated.
+- Create partial approval document raises an incident when the decision has no justification, or when the permit has no
+  JSON parameter to compare with. Without any difference in hours or beverages the document is still made, and tells only
+  the justification and how to appeal.
+- Publish partial approval document and Publish permit certificate are never skipped. They raise an incident when the PDF
+  is not on the errand. A rerun finds the message in the conversation by its text and does not send it again.
 - Send permit certificate raises an incident when `permitCertificateDelivery` already holds `PENDING`, which means an
   earlier attempt does not know whether the certificate went out. The incident message says how to set or remove the
   parameter. It also raises one when the permit holder has neither a reachable mailbox nor a complete name and address.

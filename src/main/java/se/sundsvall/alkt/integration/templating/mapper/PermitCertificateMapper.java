@@ -133,14 +133,14 @@ public final class PermitCertificateMapper {
 		put(parameters, "issuedByUnit", text(decision.path(ISSUED_BY).path("unit")));
 	}
 
-	private static void putPermitHolder(final Map<String, Object> parameters, final JsonNode holder) {
+	static void putPermitHolder(final Map<String, Object> parameters, final JsonNode holder) {
 		put(parameters, "permitHolderName", text(holder.path("name")));
 		put(parameters, "permitHolderOrgNumber", text(holder.path("organizationNumber")));
 		put(parameters, "permitHolderStreet", text(holder.path(ADDRESS).path("street")));
 		put(parameters, "permitHolderPostalAddress", toPostalAddress(holder.path(ADDRESS)));
 	}
 
-	private static void putPlace(final Map<String, Object> parameters, final JsonNode place) {
+	static void putPlace(final Map<String, Object> parameters, final JsonNode place) {
 		put(parameters, "premisesName", text(place.path("name")));
 		put(parameters, "premisesStreet", text(place.path(ADDRESS).path("street")));
 		put(parameters, "premisesPostalAddress", toPostalAddress(place.path(ADDRESS)));
@@ -187,7 +187,7 @@ public final class PermitCertificateMapper {
 		return Optional.of(parts.flatMap(Optional::stream).collect(joining(delimiter))).filter(StringUtils::isNotBlank);
 	}
 
-	private static void put(final Map<String, Object> parameters, final String key, final Optional<String> value) {
+	static void put(final Map<String, Object> parameters, final String key, final Optional<String> value) {
 		parameters.put(key, value.orElse(""));
 	}
 

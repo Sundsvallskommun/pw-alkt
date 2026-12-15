@@ -2,6 +2,11 @@
 
 Every change to the service, newest date first. One short line per change.
 
+## 2026-12-15
+
+- Support the decision outcome `PARTIAL_APPROVAL`, with a document on what differs from the application sent to Mina sidor.
+- Send the permit certificate to Mina sidor as well as by digital mail or letter.
+
 ## 2026-12-10
 
 - Show the category code on the serving permit certificate (DRAKEN-5509).

@@ -27,6 +27,7 @@ class DecisionOutcomeGatewayTest {
 
 	private static final Pattern QUOTED_OUTCOME = Pattern.compile("'([A-Z_]+)'");
 	private static final String ACTION_ERRAND_MODEL = "processmodels/inspection/action-errand.bpmn";
+	private static final String CLOSURE_MODEL = "processmodels/application/tobacco-sales-closure.bpmn";
 	private static final String GATEWAY = "gateway_decision_outcome";
 
 	private static Stream<Arguments> models() {
@@ -35,8 +36,7 @@ class DecisionOutcomeGatewayTest {
 			Arguments.of("processmodels/application/alcohol-serving-addition.bpmn", "flow_decision_gateway_to_find_restaurant_number"),
 			Arguments.of("processmodels/application/alcohol-serving-change.bpmn", "flow_decision_gateway_to_update_asset"),
 			Arguments.of("processmodels/application/tobacco-sales.bpmn", "flow_decision_gateway_to_create_asset"),
-			Arguments.of("processmodels/application/tobacco-sales-change.bpmn", "flow_decision_gateway_to_update_asset"),
-			Arguments.of("processmodels/application/tobacco-sales-closure.bpmn", "flow_decision_gateway_to_close_asset"));
+			Arguments.of("processmodels/application/tobacco-sales-change.bpmn", "flow_decision_gateway_to_update_asset"));
 	}
 
 	private static Stream<String> modelPaths() {
@@ -62,6 +62,22 @@ class DecisionOutcomeGatewayTest {
 	@MethodSource("modelPaths")
 	void theWayBackToWaitingNamesNoOutcome(final String model) throws Exception {
 		assertThat(outcomesOf(model, "flow_decision_gateway_to_wait")).containsExactly(DECISION_OUTCOME_NONE);
+	}
+
+	@ParameterizedTest
+	@MethodSource("modelPaths")
+	void onlyAPartialApprovalGetsADocumentOfItsOwn(final String path) throws Exception {
+		final var model = BpmnModel.read(path);
+
+		assertThat(model.conditionOf("gateway_partial_approval", "external_task_create_partial_approval_document")).isEqualTo("${decisionOutcome == 'PARTIAL_APPROVAL'}");
+		assertThat(model.conditionOf("gateway_partial_approval", "external_task_send_permit_certificate")).isEqualTo("${decisionOutcome != 'PARTIAL_APPROVAL'}");
+	}
+
+	@Test
+	void theClosureNamesItsOwnOutcomes() throws Exception {
+		assertThat(outcomesOf(CLOSURE_MODEL, "flow_decision_gateway_to_close_asset")).containsExactlyInAnyOrder("APPROVAL", "APPROVAL_WITH_CONDITIONS");
+		assertThat(outcomesOf(CLOSURE_MODEL, "flow_decision_gateway_to_no_permit")).containsExactlyInAnyOrder("REJECTED", "DISMISSED", "INADMISSIBLE");
+		assertThat(outcomesOf(CLOSURE_MODEL, "flow_decision_gateway_to_wait")).containsExactly(DECISION_OUTCOME_NONE);
 	}
 
 	@Test

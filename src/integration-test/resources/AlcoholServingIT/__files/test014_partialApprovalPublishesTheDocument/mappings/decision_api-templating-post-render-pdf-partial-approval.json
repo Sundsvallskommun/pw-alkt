@@ -1,0 +1,77 @@
+{
+	"name": "decision_api-templating-post-render-pdf-partial-approval",
+	"request": {
+		"method": "POST",
+		"urlPath": "/api-templating/2281/render/pdf",
+		"headers": {
+			"X-Sent-By": {
+				"equalTo": "pw-alkt; type=processEngine"
+			}
+		},
+		"bodyPatterns": [
+			{
+				"matchesJsonPath": {
+					"expression": "$.identifier",
+					"equalTo": "partial-approval-decision"
+				}
+			},
+			{
+				"matchesJsonPath": {
+					"expression": "$.parameters.caseNumber",
+					"equalTo": "ALKT-2026-000001"
+				}
+			},
+			{
+				"matchesJsonPath": {
+					"expression": "$.parameters.applicationType",
+					"equalTo": "stadigvarande serveringstillstånd"
+				}
+			},
+			{
+				"matchesJsonPath": {
+					"expression": "$.parameters.permitHolderName",
+					"equalTo": "Runt Hörnet AB"
+				}
+			},
+			{
+				"matchesJsonPath": {
+					"expression": "$.parameters.premisesName",
+					"equalTo": "Restaurang Runt Hörnet"
+				}
+			},
+			{
+				"matchesJsonPath": {
+					"expression": "$.parameters.decisionDate",
+					"equalTo": "2026-09-20"
+				}
+			},
+			{
+				"matchesJsonPath": {
+					"expression": "$.parameters.issuedByName",
+					"equalTo": "Kim Karlsson"
+				}
+			},
+			{
+				"matchesJsonPath": {
+					"expression": "$.parameters.justification",
+					"equalTo": "Närboende störs efter klockan 03."
+				}
+			},
+			{
+				"matchesJsonPath": {
+					"expression": "$.parameters.changes",
+					"equalToJson": "[{\"label\":\"Serveringstid inomhus, allmänheten\",\"applied\":\"11:00–04:00\",\"granted\":\"11:00–03:00\"}]"
+				}
+			}
+		]
+	},
+	"response": {
+		"headers": {
+			"Content-Type": "application/json"
+		},
+		"jsonBody": {
+			"output": "JVBERi0xLjcgZGVsdmlzIGJpZmFsbA=="
+		},
+		"status": 200
+	}
+}
