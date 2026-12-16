@@ -68,7 +68,7 @@ class ProcessLogPropertiesTest {
 			"external_task_send_permit_certificate");
 		assertThat(properties.steps().get("external_task_send_permit_certificate").doneVariants()).containsOnly(
 			entry("digital-mail", "Tillståndsbeviset har skickats till tillståndshavaren som digital post"),
-			entry("snail-mail", "Tillståndsbeviset har skickats till tillståndshavaren som vanligt brev"));
+			entry("no-mailbox", "Mottagaren saknar digital brevlåda, tillståndsbeviset skickas bara till Mina sidor"));
 		assertThat(properties.steps().get("external_task_create_asset").doneVariants()).isNull();
 		assertThat(properties.steps().get("external_task_create_decision_basis").done()).isEqualTo("Beslutsunderlaget har skapats och lagts till i ärendet");
 		assertThat(properties.steps().get("external_task_create_decision_basis").retry()).isEqualTo("Beslutsunderlaget kunde inte skapas just nu, ett nytt försök görs automatiskt");

@@ -144,11 +144,10 @@ a copy uploaded since the decision was created and uploads no second one, and a 
 copies the certificate party-assets holds. party-assets also links the permit to the errand by a relation as the permit
 is created.
 
-The process then sends the certificate to the permit holder. It goes as digital mail when messaging finds a reachable
-mailbox, and otherwise as a letter to the name and address on the errand. A digital mail that fails goes as a letter
-instead when the address is complete, so in the worst case the holder gets both. A holder with neither a mailbox nor a
-complete address raises an incident. The errand parameter `permitCertificateDelivery` keeps the channel and the message
-id in messaging, so a rerun sends nothing. It holds `PENDING` from just before the send. When the answer from messaging
+The process then sends the certificate to the permit holder as digital mail when messaging finds a reachable mailbox. A
+holder without one gets the certificate on Mina sidor only, where the next step publishes it for every holder. The
+errand parameter `permitCertificateDelivery` keeps `DIGITAL_MAIL` and the message id in messaging, so a
+rerun sends nothing. It holds `PENDING` from just before the send. When the answer from messaging
 does not tell whether the certificate went out, `PENDING` stays and the step raises an incident instead of sending
 again. The incident says how to set or remove the parameter.
 
@@ -324,7 +323,7 @@ Configuration is crucial for the application to run successfully. Ensure all nec
   A step listed under `steps` needs its `done`, `retry` and `failed` texts, or the service does not start. A step or
   phase without an entry is logged under its name in the model. `application-it.yaml` holds the full set. A key with an
   underscore must be in brackets. `done-variants` gives a step one done text per way it went, as
-  `[external_task_send_permit_certificate]` does with `digital-mail` and `snail-mail`.
+  `[external_task_send_permit_certificate]` does with `digital-mail` and `no-mailbox`.
 
 ### Additional Notes
 

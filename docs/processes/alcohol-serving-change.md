@@ -70,7 +70,8 @@ phase, which waits for the decision itself.
       in party-assets, replaces its permit certificate and uploads a copy of the new certificate to the errand as
       `Tillståndsbevis <case number>.pdf`. party-assets keeps the earlier content as a revision.
    4. Send permit certificate (`SendPermitCertificateTask`). Sends the certificate as digital mail when the permit holder
-      has a reachable mailbox, and otherwise as a letter to the address on the errand.
+      has a reachable mailbox. Without one it sends nothing, and the certificate reaches the holder through the next step
+      only.
    5. Publish permit certificate (`PublishDocumentTask`, input parameters `message` = `permit-certificate` and
       `documentTitle` = `Tillståndsbevis`). Sends the copy of the certificate on the errand in the
       external conversation of the errand, which the customer reads on Mina sidor.
@@ -179,7 +180,7 @@ What is special in this process:
 - Publish permit certificate is never skipped. It raises an incident when the PDF is not on the errand. A rerun finds the message in the conversation by its text and does not send it again.
 - Send permit certificate raises an incident when `permitCertificateDelivery` already holds `PENDING`, which means an
   earlier attempt does not know whether the certificate went out. The incident message says how to set or remove the
-  parameter. It also raises one when the permit holder has neither a reachable mailbox nor a complete name and address.
+  parameter. A permit holder without a reachable mailbox is not a failure.
 
 A step on an incident gets one more attempt when Support Management sends an `UPDATE` event with `eventSubType`
 `ERRAND`, `DECISION` or `PROCESS` for the errand.

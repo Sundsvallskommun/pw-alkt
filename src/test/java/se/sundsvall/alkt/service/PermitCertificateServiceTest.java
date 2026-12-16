@@ -13,15 +13,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
@@ -38,7 +32,6 @@ import se.sundsvall.dept44.exception.ClientProblem;
 import se.sundsvall.dept44.exception.ServerProblem;
 import se.sundsvall.dept44.problem.ThrowableProblem;
 
-import static generated.se.sundsvall.messaging.MessageStatus.FAILED;
 import static generated.se.sundsvall.messaging.MessageStatus.NOT_SENT;
 import static generated.se.sundsvall.messaging.MessageStatus.SENT;
 import static generated.se.sundsvall.messaging.MessageType.DIGITAL_MAIL;
@@ -124,7 +117,7 @@ class PermitCertificateServiceTest {
 
 		final var result = service.sendCertificate(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, ALCOHOL_SERVING, ASSET_ID);
 
-		assertThat(result).isEqualTo(new CertificateDelivery(CertificateDelivery.Channel.DIGITAL_MAIL, MESSAGE_ID.toString(), false));
+		assertThat(result).contains(new CertificateDelivery(MESSAGE_ID.toString(), false));
 		verify(messagingIntegrationMock).sendDigitalMail(eq(MUNICIPALITY_ID), eq(SUNDSVALL_ORGANIZATION_NUMBER), any());
 		verify(messagingIntegrationMock).getMailboxes(MUNICIPALITY_ID, SUNDSVALL_ORGANIZATION_NUMBER, PARTY_ID);
 		verify(partyAssetsIntegrationMock).findCertificate(MUNICIPALITY_ID, ASSET_ID);
@@ -137,47 +130,21 @@ class PermitCertificateServiceTest {
 	}
 
 	@Test
-	void sendsSnailMailToTheAddressOfTheCompanyWhenItHasNoReachableMailbox() {
+	void permitHolderWithoutAReachableMailboxIsSentNothingAndLeavesNoMarker() {
 		when(supportManagementIntegrationMock.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(errandOfCompany());
-		when(partyAssetsIntegrationMock.findCertificate(MUNICIPALITY_ID, ASSET_ID)).thenReturn(Optional.of(CERTIFICATE));
 		when(messagingIntegrationMock.getMailboxes(MUNICIPALITY_ID, SUNDSVALL_ORGANIZATION_NUMBER, PARTY_ID))
 			.thenReturn(List.of(new Mailbox().partyId(PARTY_ID).reachable(false).reason("No mailbox")));
-		when(messagingIntegrationMock.sendSnailMail(anyString(), any())).thenReturn(sentSnailMail());
 
 		final var result = service.sendCertificate(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, ALCOHOL_SERVING, ASSET_ID);
 
-		assertThat(result).isEqualTo(new CertificateDelivery(CertificateDelivery.Channel.SNAIL_MAIL, MESSAGE_ID.toString(), false));
-		verify(messagingIntegrationMock).sendSnailMail(eq(MUNICIPALITY_ID), any());
+		assertThat(result).isEmpty();
 		verify(messagingIntegrationMock, never()).sendDigitalMail(anyString(), anyString(), any());
-		verify(supportManagementIntegrationMock, times(2)).updateErrandParameters(eq(MUNICIPALITY_ID), eq(NAMESPACE), eq(ERRAND_ID), eq(4L), parametersCaptor.capture());
-		assertThat(parametersCaptor.getAllValues()).containsExactly(
-			List.of(PREMISES_MUNICIPALITY, PENDING),
-			List.of(PREMISES_MUNICIPALITY, new Parameter().key("permitCertificateDelivery").values(List.of("SNAIL_MAIL", MESSAGE_ID.toString()))));
+		verify(supportManagementIntegrationMock, never()).updateErrandParameters(anyString(), anyString(), anyString(), any(), any());
 	}
 
 	@Test
-	void digitalMailThatFailedFallsBackToSnailMail() {
+	void digitalMailThatWasNotDeliveredFailsWithRetryAndRemovesThePendingMarker() {
 		when(supportManagementIntegrationMock.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(errandOfCompany());
-		when(partyAssetsIntegrationMock.findCertificate(MUNICIPALITY_ID, ASSET_ID)).thenReturn(Optional.of(CERTIFICATE));
-		when(messagingIntegrationMock.getMailboxes(MUNICIPALITY_ID, SUNDSVALL_ORGANIZATION_NUMBER, PARTY_ID))
-			.thenReturn(List.of(new Mailbox().partyId(PARTY_ID).reachable(true)));
-		final var digitalMail = sentDigitalMail();
-		digitalMail.getMessages().getFirst().getDeliveries().getFirst().status(FAILED);
-		when(messagingIntegrationMock.sendDigitalMail(anyString(), anyString(), any())).thenReturn(digitalMail);
-		when(messagingIntegrationMock.sendSnailMail(anyString(), any())).thenReturn(sentSnailMail());
-
-		final var result = service.sendCertificate(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, ALCOHOL_SERVING, ASSET_ID);
-
-		assertThat(result).isEqualTo(new CertificateDelivery(CertificateDelivery.Channel.SNAIL_MAIL, MESSAGE_ID.toString(), false));
-		verify(messagingIntegrationMock).sendDigitalMail(eq(MUNICIPALITY_ID), eq(SUNDSVALL_ORGANIZATION_NUMBER), any());
-		verify(messagingIntegrationMock).sendSnailMail(eq(MUNICIPALITY_ID), any());
-	}
-
-	@Test
-	void digitalMailThatFailedWithoutAnAddressFailsWithRetryAndRemovesThePendingMarker() {
-		final var errand = errandOfCompany();
-		errand.getStakeholders().getFirst().address(null);
-		when(supportManagementIntegrationMock.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(errand);
 		when(partyAssetsIntegrationMock.findCertificate(MUNICIPALITY_ID, ASSET_ID)).thenReturn(Optional.of(CERTIFICATE));
 		when(messagingIntegrationMock.getMailboxes(MUNICIPALITY_ID, SUNDSVALL_ORGANIZATION_NUMBER, PARTY_ID))
 			.thenReturn(List.of(new Mailbox().partyId(PARTY_ID).reachable(true)));
@@ -189,124 +156,44 @@ class PermitCertificateServiceTest {
 			.isInstanceOf(ThrowableProblem.class)
 			.isNotInstanceOf(NonRetryableException.class)
 			.hasFieldOrPropertyWithValue("status", BAD_GATEWAY)
-			.hasMessageContaining("The permit certificate of errand '%s' was not delivered as DIGITAL_MAIL, delivery statuses [SENT, NOT_SENT]".formatted(ERRAND_ID));
-		verify(messagingIntegrationMock, never()).sendSnailMail(anyString(), any());
+			.hasMessageContaining("The permit certificate of errand '%s' was not delivered as digital mail, delivery statuses [SENT, NOT_SENT]".formatted(ERRAND_ID));
 		verify(supportManagementIntegrationMock, times(2)).updateErrandParameters(eq(MUNICIPALITY_ID), eq(NAMESPACE), eq(ERRAND_ID), eq(4L), parametersCaptor.capture());
 		assertThat(parametersCaptor.getAllValues()).containsExactly(List.of(PREMISES_MUNICIPALITY, PENDING), List.of(PREMISES_MUNICIPALITY));
-	}
-
-	@ParameterizedTest
-	@MethodSource("incompleteRecipients")
-	void noReachableMailboxAndAnIncompleteRecipientFailsWithoutRetryAndSendsNothing(final Consumer<Stakeholder> incomplete) {
-		final var errand = errandOfCompany();
-		incomplete.accept(errand.getStakeholders().getFirst());
-		when(supportManagementIntegrationMock.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(errand);
-		when(partyAssetsIntegrationMock.findCertificate(MUNICIPALITY_ID, ASSET_ID)).thenReturn(Optional.of(CERTIFICATE));
-		when(messagingIntegrationMock.getMailboxes(MUNICIPALITY_ID, SUNDSVALL_ORGANIZATION_NUMBER, PARTY_ID))
-			.thenReturn(List.of(new Mailbox().partyId(PARTY_ID).reachable(false)));
-
-		assertThatThrownBy(() -> service.sendCertificate(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, ALCOHOL_SERVING, ASSET_ID))
-			.isInstanceOf(NonRetryableException.class)
-			.hasMessage("The permit holder of errand '%s' has no reachable mailbox and no complete name and address to send the permit certificate to".formatted(ERRAND_ID));
-		verify(messagingIntegrationMock, never()).sendSnailMail(anyString(), any());
-		verify(messagingIntegrationMock, never()).sendDigitalMail(anyString(), anyString(), any());
-		verify(supportManagementIntegrationMock, never()).updateErrandParameters(anyString(), anyString(), anyString(), any(), any());
-	}
-
-	private static Stream<Arguments> incompleteRecipients() {
-		return Stream.of(
-			Arguments.of(Named.<Consumer<Stakeholder>>of("no name", stakeholder -> stakeholder.organizationName(null))),
-			Arguments.of(Named.<Consumer<Stakeholder>>of("first name without last name", stakeholder -> stakeholder.organizationName(" ").firstName("Anna"))),
-			Arguments.of(Named.<Consumer<Stakeholder>>of("no street address", stakeholder -> stakeholder.address(null))),
-			Arguments.of(Named.<Consumer<Stakeholder>>of("blank street address", stakeholder -> stakeholder.address(" "))),
-			Arguments.of(Named.<Consumer<Stakeholder>>of("no zip code", stakeholder -> stakeholder.zipCode(null))),
-			Arguments.of(Named.<Consumer<Stakeholder>>of("no city", stakeholder -> stakeholder.city(""))));
 	}
 
 	@Test
 	void permitWithoutCertificateFailsWithoutRetryAndSendsNothing() {
 		when(supportManagementIntegrationMock.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(errandOfCompany());
+		when(messagingIntegrationMock.getMailboxes(MUNICIPALITY_ID, SUNDSVALL_ORGANIZATION_NUMBER, PARTY_ID))
+			.thenReturn(List.of(new Mailbox().partyId(PARTY_ID).reachable(true)));
 		when(partyAssetsIntegrationMock.findCertificate(MUNICIPALITY_ID, ASSET_ID)).thenReturn(Optional.empty());
 
 		assertThatThrownBy(() -> service.sendCertificate(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, ALCOHOL_SERVING, ASSET_ID))
 			.isInstanceOf(NonRetryableException.class)
 			.hasMessage("Asset '%s' has no permit certificate to send".formatted(ASSET_ID));
-		verifyNoInteractions(messagingIntegrationMock);
-	}
-
-	@Test
-	void snailMailThatWasNotSentFailsWithRetryAndRemovesThePendingMarker() {
-		when(supportManagementIntegrationMock.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(errandOfCompany());
-		when(partyAssetsIntegrationMock.findCertificate(MUNICIPALITY_ID, ASSET_ID)).thenReturn(Optional.of(CERTIFICATE));
-		when(messagingIntegrationMock.getMailboxes(MUNICIPALITY_ID, SUNDSVALL_ORGANIZATION_NUMBER, PARTY_ID)).thenReturn(List.of());
-		when(messagingIntegrationMock.sendSnailMail(anyString(), any())).thenReturn(new MessageResult().messageId(MESSAGE_ID));
-
-		assertThatThrownBy(() -> service.sendCertificate(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, ALCOHOL_SERVING, ASSET_ID))
-			.isInstanceOf(ThrowableProblem.class)
-			.isNotInstanceOf(NonRetryableException.class)
-			.hasFieldOrPropertyWithValue("status", BAD_GATEWAY)
-			.hasMessageContaining("The permit certificate of errand '%s' was not delivered as SNAIL_MAIL, delivery statuses []".formatted(ERRAND_ID));
-		verify(supportManagementIntegrationMock, times(2)).updateErrandParameters(eq(MUNICIPALITY_ID), eq(NAMESPACE), eq(ERRAND_ID), eq(4L), parametersCaptor.capture());
-		assertThat(parametersCaptor.getAllValues()).containsExactly(List.of(PREMISES_MUNICIPALITY, PENDING), List.of(PREMISES_MUNICIPALITY));
+		verify(messagingIntegrationMock, never()).sendDigitalMail(anyString(), anyString(), any());
 	}
 
 	@Test
 	void messagingFailingOnTheMailboxCheckFailsWithRetryAndSendsNothing() {
 		when(supportManagementIntegrationMock.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(errandOfCompany());
-		when(partyAssetsIntegrationMock.findCertificate(MUNICIPALITY_ID, ASSET_ID)).thenReturn(Optional.of(CERTIFICATE));
 		final var failure = new ServerProblem(BAD_GATEWAY, "messaging error: Bad Gateway");
 		when(messagingIntegrationMock.getMailboxes(MUNICIPALITY_ID, SUNDSVALL_ORGANIZATION_NUMBER, PARTY_ID)).thenThrow(failure);
 
 		assertThatThrownBy(() -> service.sendCertificate(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, ALCOHOL_SERVING, ASSET_ID))
 			.isSameAs(failure);
-		verify(messagingIntegrationMock, never()).sendSnailMail(anyString(), any());
 		verify(messagingIntegrationMock, never()).sendDigitalMail(anyString(), anyString(), any());
 		verify(supportManagementIntegrationMock, never()).updateErrandParameters(anyString(), anyString(), anyString(), any(), any());
 	}
 
 	@Test
-	void digitalMailFailingWithAnErrorFallsBackToSnailMail() {
+	void messagingRefusingTheDigitalMailFailsWithRetryAndRemovesThePendingMarker() {
 		when(supportManagementIntegrationMock.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(errandOfCompany());
 		when(partyAssetsIntegrationMock.findCertificate(MUNICIPALITY_ID, ASSET_ID)).thenReturn(Optional.of(CERTIFICATE));
 		when(messagingIntegrationMock.getMailboxes(MUNICIPALITY_ID, SUNDSVALL_ORGANIZATION_NUMBER, PARTY_ID))
 			.thenReturn(List.of(new Mailbox().partyId(PARTY_ID).reachable(true)));
-		when(messagingIntegrationMock.sendDigitalMail(anyString(), anyString(), any()))
-			.thenThrow(new ServerProblem(BAD_GATEWAY, "messaging error: {detail=Kivra refused the message, status=500 Internal Server Error, title=Internal Server Error}"));
-		when(messagingIntegrationMock.sendSnailMail(anyString(), any())).thenReturn(sentSnailMail());
-
-		final var result = service.sendCertificate(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, ALCOHOL_SERVING, ASSET_ID);
-
-		assertThat(result).isEqualTo(new CertificateDelivery(CertificateDelivery.Channel.SNAIL_MAIL, MESSAGE_ID.toString(), false));
-		verify(supportManagementIntegrationMock, times(2)).updateErrandParameters(eq(MUNICIPALITY_ID), eq(NAMESPACE), eq(ERRAND_ID), eq(4L), parametersCaptor.capture());
-		assertThat(parametersCaptor.getAllValues()).containsExactly(
-			List.of(PREMISES_MUNICIPALITY, PENDING),
-			List.of(PREMISES_MUNICIPALITY, new Parameter().key("permitCertificateDelivery").values(List.of("SNAIL_MAIL", MESSAGE_ID.toString()))));
-	}
-
-	@Test
-	void letterRefusedAfterADigitalMailWithAnUnknownOutcomeFailsWithoutRetryAndKeepsThePendingMarker() {
-		when(supportManagementIntegrationMock.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(errandOfCompany());
-		when(partyAssetsIntegrationMock.findCertificate(MUNICIPALITY_ID, ASSET_ID)).thenReturn(Optional.of(CERTIFICATE));
-		when(messagingIntegrationMock.getMailboxes(MUNICIPALITY_ID, SUNDSVALL_ORGANIZATION_NUMBER, PARTY_ID))
-			.thenReturn(List.of(new Mailbox().partyId(PARTY_ID).reachable(true)));
-		when(messagingIntegrationMock.sendDigitalMail(anyString(), anyString(), any())).thenThrow(new ServerProblem(BAD_GATEWAY, "messaging error: Gateway Timeout"));
-		when(messagingIntegrationMock.sendSnailMail(anyString(), any())).thenThrow(new ClientProblem(BAD_REQUEST, "messaging error: Bad Request"));
-
-		assertThatThrownBy(() -> service.sendCertificate(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, ALCOHOL_SERVING, ASSET_ID))
-			.isInstanceOf(NonRetryableException.class)
-			.hasMessage("The permit certificate of errand '%s' may have been sent as digital mail, whose outcome is unknown, and the letter after it failed: ClientProblem 400 from messaging"
-				.formatted(ERRAND_ID));
-		verify(supportManagementIntegrationMock).updateErrandParameters(eq(MUNICIPALITY_ID), eq(NAMESPACE), eq(ERRAND_ID), eq(4L), parametersCaptor.capture());
-		assertThat(parametersCaptor.getAllValues()).containsExactly(List.of(PREMISES_MUNICIPALITY, PENDING));
-	}
-
-	@Test
-	void messagingRefusingTheLetterFailsWithRetryAndRemovesThePendingMarker() {
-		when(supportManagementIntegrationMock.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(errandOfCompany());
-		when(partyAssetsIntegrationMock.findCertificate(MUNICIPALITY_ID, ASSET_ID)).thenReturn(Optional.of(CERTIFICATE));
-		when(messagingIntegrationMock.getMailboxes(MUNICIPALITY_ID, SUNDSVALL_ORGANIZATION_NUMBER, PARTY_ID)).thenReturn(List.of());
 		final var failure = new ClientProblem(BAD_REQUEST, "messaging error: Bad Request");
-		when(messagingIntegrationMock.sendSnailMail(anyString(), any())).thenThrow(failure);
+		when(messagingIntegrationMock.sendDigitalMail(anyString(), anyString(), any())).thenThrow(failure);
 
 		assertThatThrownBy(() -> service.sendCertificate(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, ALCOHOL_SERVING, ASSET_ID))
 			.isSameAs(failure);
@@ -315,10 +202,8 @@ class PermitCertificateServiceTest {
 	}
 
 	@Test
-	void digitalMailWithAnUnknownOutcomeAndNoAddressFailsWithoutRetryAndKeepsThePendingMarker() {
-		final var errand = errandOfCompany();
-		errand.getStakeholders().getFirst().address(null);
-		when(supportManagementIntegrationMock.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(errand);
+	void digitalMailWithAnUnknownOutcomeFailsWithoutRetryAndKeepsThePendingMarker() {
+		when(supportManagementIntegrationMock.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(errandOfCompany());
 		when(partyAssetsIntegrationMock.findCertificate(MUNICIPALITY_ID, ASSET_ID)).thenReturn(Optional.of(CERTIFICATE));
 		when(messagingIntegrationMock.getMailboxes(MUNICIPALITY_ID, SUNDSVALL_ORGANIZATION_NUMBER, PARTY_ID))
 			.thenReturn(List.of(new Mailbox().partyId(PARTY_ID).reachable(true)));
@@ -329,7 +214,6 @@ class PermitCertificateServiceTest {
 			.hasMessage("The permit certificate of errand '%s' may have been sent, as the answer from messaging does not tell: ServerProblem 502 from messaging".formatted(ERRAND_ID));
 		verify(supportManagementIntegrationMock).updateErrandParameters(eq(MUNICIPALITY_ID), eq(NAMESPACE), eq(ERRAND_ID), eq(4L), parametersCaptor.capture());
 		assertThat(parametersCaptor.getAllValues()).containsExactly(List.of(PREMISES_MUNICIPALITY, PENDING));
-		verify(messagingIntegrationMock, never()).sendSnailMail(anyString(), any());
 	}
 
 	@Test
@@ -341,7 +225,7 @@ class PermitCertificateServiceTest {
 			.hasMessage("""
 				The permit certificate of errand '%s' may already have been sent, as an earlier attempt did not learn whether it was. \
 				Check in messaging whether it reached the permit holder. If it did, set errand parameter 'permitCertificateDelivery' \
-				to the channel and the message id, otherwise remove it to send the certificate again""".formatted(ERRAND_ID));
+				to 'DIGITAL_MAIL' and the message id, otherwise remove it to send the certificate again""".formatted(ERRAND_ID));
 		verifyNoInteractions(messagingIntegrationMock, partyAssetsIntegrationMock);
 		verify(supportManagementIntegrationMock, never()).updateErrandParameters(anyString(), anyString(), anyString(), any(), any());
 	}
@@ -400,41 +284,23 @@ class PermitCertificateServiceTest {
 
 		assertThatThrownBy(() -> service.sendCertificate(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, ALCOHOL_SERVING, ASSET_ID))
 			.isInstanceOf(NonRetryableException.class)
-			.hasMessage("The permit certificate of errand '%s' was sent as DIGITAL_MAIL with message id '%s' but could not be marked on the errand: ServerProblem 502 from support-management (remote 503 Service Unavailable)"
+			.hasMessage("The permit certificate of errand '%s' was sent as digital mail with message id '%s' but could not be marked on the errand: ServerProblem 502 from support-management (remote 503 Service Unavailable)"
 				.formatted(ERRAND_ID, MESSAGE_ID));
 		verify(messagingIntegrationMock).sendDigitalMail(eq(MUNICIPALITY_ID), eq(SUNDSVALL_ORGANIZATION_NUMBER), any());
 	}
 
 	@Test
-	void errandWithTheCertificateAlreadySentSendsNothingAndGivesTheChannelOfTheParameter() {
+	void errandWithTheCertificateAlreadySentSendsNothing() {
 		final var errand = errandOfCompany().parameters(List.of(
 			PREMISES_MUNICIPALITY,
-			new Parameter().key("permitCertificateDelivery").values(List.of("SNAIL_MAIL", MESSAGE_ID.toString()))));
+			new Parameter().key("permitCertificateDelivery").values(List.of("DIGITAL_MAIL", MESSAGE_ID.toString()))));
 		when(supportManagementIntegrationMock.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(errand);
 
 		final var result = service.sendCertificate(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, ALCOHOL_SERVING, ASSET_ID);
 
-		assertThat(result).isEqualTo(new CertificateDelivery(CertificateDelivery.Channel.SNAIL_MAIL, MESSAGE_ID.toString(), true));
+		assertThat(result).contains(new CertificateDelivery(MESSAGE_ID.toString(), true));
 		verifyNoInteractions(messagingIntegrationMock, partyAssetsIntegrationMock);
 		verify(supportManagementIntegrationMock, never()).updateErrandParameters(anyString(), anyString(), anyString(), any(), any());
-	}
-
-	@Test
-	void errandWithAnUnknownChannelInTheParameterFailsWithoutRetryAndSendsNothing() {
-		final var errand = errandOfCompany().parameters(List.of(
-			new Parameter().key("permitCertificateDelivery").values(List.of("FAX", MESSAGE_ID.toString()))));
-		when(supportManagementIntegrationMock.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID)).thenReturn(errand);
-
-		assertThatThrownBy(() -> service.sendCertificate(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, ALCOHOL_SERVING, ASSET_ID))
-			.isInstanceOf(NonRetryableException.class)
-			.hasMessage("Errand parameter 'permitCertificateDelivery' of errand '%s' holds an unknown channel".formatted(ERRAND_ID));
-		verifyNoInteractions(messagingIntegrationMock, partyAssetsIntegrationMock);
-	}
-
-	private static MessageResult sentSnailMail() {
-		return new MessageResult()
-			.messageId(MESSAGE_ID)
-			.deliveries(List.of(new DeliveryResult().deliveryId(UUID.fromString("5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a")).status(SENT)));
 	}
 
 	private static MessageBatchResult sentDigitalMail() {

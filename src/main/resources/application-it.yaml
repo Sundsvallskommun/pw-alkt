@@ -146,7 +146,7 @@ process-log:
       done: Tillståndsbeviset har skickats till tillståndshavaren
       done-variants:
         digital-mail: Tillståndsbeviset har skickats till tillståndshavaren som digital post
-        snail-mail: Tillståndsbeviset har skickats till tillståndshavaren som vanligt brev
+        no-mailbox: Mottagaren saknar digital brevlåda, tillståndsbeviset skickas bara till Mina sidor
       retry: Tillståndsbeviset kunde inte skickas just nu, ett nytt försök görs automatiskt
       failed: Tillståndsbeviset kunde inte skickas. Processen har stannat och felet behöver åtgärdas
     "[external_task_create_partial_approval_document]":

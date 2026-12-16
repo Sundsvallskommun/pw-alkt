@@ -181,17 +181,17 @@ class ProcessLogTest {
 	void taskDoneWithAVariantIsNamedWithTheTextOfTheVariant() {
 		processLog = new ProcessLog(new ProcessLogProperties(
 			Map.of("external_task_send_permit_certificate", new StepTexts("Tillståndsbeviset har skickats", "Nytt försök", "Stannat", null, null,
-				Map.of("digital-mail", "Tillståndsbeviset har skickats som digital post", "snail-mail", "Tillståndsbeviset har skickats som vanligt brev"))),
+				Map.of("digital-mail", "Tillståndsbeviset har skickats som digital post", "no-mailbox", "Mottagaren saknar digital brevlåda, tillståndsbeviset skickas bara till Mina sidor"))),
 			Map.of(),
 			new ProcessTexts("Avslutad", "Avbruten")), operatonIntegrationMock, Clock.systemUTC());
 		when(externalTaskMock.getActivityId()).thenReturn("external_task_send_permit_certificate");
 
-		final var entry = processLog.taskDone(externalTaskMock, "Permit certificate sent as SNAIL_MAIL", "snail-mail");
+		final var entry = processLog.taskDone(externalTaskMock, "Permit certificate not sent as digital mail", "no-mailbox");
 
 		assertThat(entry.getActivityId()).isEqualTo("external_task_send_permit_certificate#done");
-		assertThat(entry.getActivityName()).isEqualTo("Tillståndsbeviset har skickats som vanligt brev");
+		assertThat(entry.getActivityName()).isEqualTo("Mottagaren saknar digital brevlåda, tillståndsbeviset skickas bara till Mina sidor");
 		assertThat(entry.getSeverity()).isEqualTo("INFO");
-		assertThat(entry.getMessage()).isEqualTo("Permit certificate sent as SNAIL_MAIL, x-request-id request-id");
+		assertThat(entry.getMessage()).isEqualTo("Permit certificate not sent as digital mail, x-request-id request-id");
 	}
 
 	@Test

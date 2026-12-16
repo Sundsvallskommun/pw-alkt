@@ -15,7 +15,7 @@ back to the errand.
 | licensed-business  | Addresses and restaurant numbers                                                                            | [licensed-business](integrations/licensed-business.md)   |
 | templating         | PDFs: decision basis, decision, permit certificate, protocol, submission                                    | [templating](integrations/templating.md)                 |
 | json-schema        | The schemas the JSON parameters are written by                                                              | [json-schema](integrations/json-schema.md)               |
-| messaging          | Letters and digital mail to the customer, and Slack alerts                                                  | [messaging](integrations/messaging.md)                   |
+| messaging          | Digital mail to the customer, and Slack alerts                                                              | [messaging](integrations/messaging.md)                   |
 | party              | Legal id of a party                                                                                         | [party](integrations/party.md)                           |
 | employee           | The case worker's details                                                                                   | [employee](integrations/employee.md)                     |
 

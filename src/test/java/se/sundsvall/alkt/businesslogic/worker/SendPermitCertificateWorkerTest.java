@@ -1,5 +1,6 @@
 package se.sundsvall.alkt.businesslogic.worker;
 
+import java.util.Optional;
 import org.camunda.bpm.client.task.ExternalTask;
 import org.camunda.bpm.client.task.ExternalTaskService;
 import org.junit.jupiter.api.Test;
@@ -25,8 +26,6 @@ import static se.sundsvall.alkt.Constants.PROCESS_VARIABLE_ERRAND_ID;
 import static se.sundsvall.alkt.Constants.PROCESS_VARIABLE_MUNICIPALITY_ID;
 import static se.sundsvall.alkt.Constants.PROCESS_VARIABLE_NAMESPACE;
 import static se.sundsvall.alkt.Constants.PROCESS_VARIABLE_REQUEST_ID;
-import static se.sundsvall.alkt.service.model.CertificateDelivery.Channel.DIGITAL_MAIL;
-import static se.sundsvall.alkt.service.model.CertificateDelivery.Channel.SNAIL_MAIL;
 import static se.sundsvall.alkt.service.model.ProcessType.TOBACCO_SALES;
 
 @ExtendWith(MockitoExtension.class)
@@ -70,28 +69,28 @@ class SendPermitCertificateWorkerTest {
 		mockTask();
 		when(externalTaskMock.getActivityId()).thenReturn(ACTIVITY_ID);
 		when(permitCertificateServiceMock.sendCertificate(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, TOBACCO_SALES, ASSET_ID))
-			.thenReturn(new CertificateDelivery(DIGITAL_MAIL, MESSAGE_ID, false));
+			.thenReturn(Optional.of(new CertificateDelivery(MESSAGE_ID, false)));
 
 		final var result = worker.executeBusinessLogic(externalTaskMock, externalTaskServiceMock);
 
 		assertThat(result).isEqualTo(ProcessStateReport.running(ACTIVITY_ID, null)
-			.withLogMessage("Permit certificate sent as DIGITAL_MAIL, message '%s'".formatted(MESSAGE_ID))
+			.withLogMessage("Permit certificate sent as digital mail, message '%s'".formatted(MESSAGE_ID))
 			.withDoneVariant("digital-mail"));
 		verifyNoInteractions(failureHandlerMock, processReportServiceMock);
 	}
 
 	@Test
-	void certificateSentAsSnailMailGetsTheDoneTextOfSnailMail() {
+	void permitHolderWithoutAMailboxCompletesWithTheDoneTextOfNoMailbox() {
 		mockTask();
 		when(externalTaskMock.getActivityId()).thenReturn(ACTIVITY_ID);
 		when(permitCertificateServiceMock.sendCertificate(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, TOBACCO_SALES, ASSET_ID))
-			.thenReturn(new CertificateDelivery(SNAIL_MAIL, MESSAGE_ID, false));
+			.thenReturn(Optional.empty());
 
 		final var result = worker.executeBusinessLogic(externalTaskMock, externalTaskServiceMock);
 
 		assertThat(result).isEqualTo(ProcessStateReport.running(ACTIVITY_ID, null)
-			.withLogMessage("Permit certificate sent as SNAIL_MAIL, message '%s'".formatted(MESSAGE_ID))
-			.withDoneVariant("snail-mail"));
+			.withLogMessage("Permit certificate not sent as digital mail, the permit holder has no reachable mailbox")
+			.withDoneVariant("no-mailbox"));
 		verifyNoInteractions(failureHandlerMock, processReportServiceMock);
 	}
 
@@ -100,13 +99,13 @@ class SendPermitCertificateWorkerTest {
 		mockTask();
 		when(externalTaskMock.getActivityId()).thenReturn(ACTIVITY_ID);
 		when(permitCertificateServiceMock.sendCertificate(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, TOBACCO_SALES, ASSET_ID))
-			.thenReturn(new CertificateDelivery(SNAIL_MAIL, MESSAGE_ID, true));
+			.thenReturn(Optional.of(new CertificateDelivery(MESSAGE_ID, true)));
 
 		final var result = worker.executeBusinessLogic(externalTaskMock, externalTaskServiceMock);
 
 		assertThat(result).isEqualTo(ProcessStateReport.running(ACTIVITY_ID, null)
-			.withLogMessage("Permit certificate already sent as SNAIL_MAIL, message '%s', not sent again".formatted(MESSAGE_ID))
-			.withDoneVariant("snail-mail"));
+			.withLogMessage("Permit certificate already sent as digital mail, message '%s', not sent again".formatted(MESSAGE_ID))
+			.withDoneVariant("digital-mail"));
 		verifyNoInteractions(failureHandlerMock, processReportServiceMock);
 	}
 
