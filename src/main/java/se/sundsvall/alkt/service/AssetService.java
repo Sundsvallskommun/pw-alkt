@@ -52,6 +52,7 @@ import static se.sundsvall.alkt.integration.partyassets.mapper.PartyAssetsMapper
 import static se.sundsvall.alkt.integration.partyassets.mapper.PartyAssetsMapper.toPermitUpdateRequest;
 import static se.sundsvall.alkt.integration.partyassets.mapper.PermitJsonMapper.toChangedPermit;
 import static se.sundsvall.alkt.integration.partyassets.mapper.PermitJsonMapper.toGrantedPermit;
+import static se.sundsvall.alkt.integration.partyassets.mapper.PermitJsonMapper.withResponsibleServingStaff;
 import static se.sundsvall.alkt.integration.supportmanagement.mapper.SupportManagementMapper.findAttachmentId;
 import static se.sundsvall.alkt.integration.supportmanagement.mapper.SupportManagementMapper.findFormParameter;
 import static se.sundsvall.alkt.integration.supportmanagement.mapper.SupportManagementMapper.findPermitHolder;
@@ -132,7 +133,7 @@ public class AssetService {
 		requireActive(asset);
 		final var current = requirePermitParameter(asset, schema);
 
-		final var permit = toChangedPermit(schema, current.getValue(), getDecisionJson(municipalityId, namespace, errandId, decision, schema), toCaseRegistrationNumber(errand, errandId),
+		final var permit = toChangedPermit(schema, current.getValue(), getPermitDecisionJson(municipalityId, namespace, errandId, errand, decision, schema), toCaseRegistrationNumber(errand, errandId),
 			toConditionList(decision));
 		final var parameter = toPermitParameter(schema, toSchemaId(municipalityId, schema), permit);
 		final var update = toPermitUpdateRequest(asset, decision, parameter);
@@ -259,8 +260,14 @@ public class AssetService {
 		return decision;
 	}
 
-	private JsonNode getDecisionJson(final String municipalityId, final String namespace, final String errandId, final Decision decision, final PermitSchema schema) {
-		return supportManagementIntegration.getDecisionJson(municipalityId, namespace, errandId, decision.getId(), permitJsonProperties.of(schema).decisionKey());
+	/** The responsible serving staff come from the form of the errand, the rest of the permit from the decision. */
+	private JsonNode getPermitDecisionJson(final String municipalityId, final String namespace, final String errandId, final Errand errand, final Decision decision,
+		final PermitSchema schema) {
+		final var decisionJson = supportManagementIntegration.getDecisionJson(municipalityId, namespace, errandId, decision.getId(), permitJsonProperties.of(schema).decisionKey());
+		return findFormParameter(errand)
+			.map(JsonParameter::getValue)
+			.map(form -> withResponsibleServingStaff(decisionJson, form))
+			.orElse(decisionJson);
 	}
 
 	private String toSchemaId(final String municipalityId, final PermitSchema schema) {
@@ -314,7 +321,7 @@ public class AssetService {
 	private String createPermit(final String municipalityId, final String namespace, final String errandId, final Errand errand, final Decision decision,
 		final AssetType assetType, final String restaurantNumber) {
 		final var schema = assetType.getSchema();
-		final var permit = toGrantedPermit(schema, getDecisionJson(municipalityId, namespace, errandId, decision, schema), errandId, toCaseRegistrationNumber(errand, errandId),
+		final var permit = toGrantedPermit(schema, getPermitDecisionJson(municipalityId, namespace, errandId, errand, decision, schema), errandId, toCaseRegistrationNumber(errand, errandId),
 			restaurantNumber, toConditionList(decision));
 		final var certificate = renderCertificate(assetType, schema, permit, decision, errand);
 		final var request = toAssetCreateRequest(decision, requirePermitHolder(errand, errandId).getExternalId(), assetType, toPermitParameter(schema, toSchemaId(municipalityId, schema), permit));

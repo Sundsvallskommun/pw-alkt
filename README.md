@@ -131,10 +131,13 @@ A permit is built from the JSON parameter of its decision in Support Management,
 or `aot_tobacco_decision`, and saved in party-assets as a JSON parameter by the schema `aot_alcohol_party_asset` or
 `aot_tobacco_party_asset`. The process sets what it owns: `errandId`, `caseRegistrationNumber`, the restaurant number
 and the conditions from the terms of the decision. It leaves out what only a decision has, `premises.newRestaurantNumber`
-and `decision.clauses`. A change puts the JSON parameter of the change decision on top of the one of the permit, and
-leaves `errandId`, `caseRegistrationNumber`, `migration` and the restaurant number as they are. A list in the change
-replaces the permit's, an empty list counts as left out, and only null removes a list. The certificate is rendered from
-the JSON parameter. A decision without its JSON parameter, and a JSON parameter party-assets refuses, raise an incident.
+and `decision.clauses`. The persons responsible for serving, `responsibleServingStaff`, are taken from the form of the
+errand, and from the decision only when the form names none. A change puts the JSON parameter of the change decision on
+top of the one of the permit, and leaves `errandId`, `caseRegistrationNumber`, `migration` and the restaurant number as
+they are. A list in the change replaces the permit's, an empty list counts as left out, and only null removes a list.
+The form of a change must therefore name every person responsible for serving, not only a new one. The certificate is
+rendered from the JSON parameter. A decision without its JSON parameter, and a JSON parameter party-assets refuses,
+raise an incident.
 
 The certificate is attached to the permit in party-assets, and once it is there a copy is uploaded to the errand as an
 attachment of its own, named `Tillståndsbevis <case number>.pdf` with a `/` or `\` of the case number as `-`, its quotes

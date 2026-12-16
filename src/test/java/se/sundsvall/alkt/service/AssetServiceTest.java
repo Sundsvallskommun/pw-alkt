@@ -324,6 +324,23 @@ class AssetServiceTest {
 	}
 
 	@Test
+	void findOrCreateAssetPutsTheResponsibleServingStaffOfTheApplicationOnThePermit() {
+		givenNoAssetYetFor(approval(), errandWithForm("aot_alcohol_serving_permit_application_permanent_serving", """
+			{ "responsibleServingStaff": [{ "firstName": "Karin", "lastName": "Lund", "dateOfBirth": "1982-05-05", "fromDate": "2026-06-01" }] }
+			"""));
+		givenTheDecisionJson(ALCOHOL_DECISION_KEY, "{}");
+		when(partyAssetsIntegrationMock.createDraftAsset(eq(MUNICIPALITY_ID), eq(NAMESPACE), eq(ERRAND_ID), any())).thenReturn(ASSET_ID);
+		when(templatingIntegrationMock.renderPdf(eq(MUNICIPALITY_ID), eq(CERTIFICATE_TEMPLATE), any())).thenReturn("%PDF-1.7".getBytes());
+
+		assetService.findOrCreateAsset(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, ALCOHOL_SERVING_PERMIT, "22810001");
+
+		verify(partyAssetsIntegrationMock).createDraftAsset(eq(MUNICIPALITY_ID), eq(NAMESPACE), eq(ERRAND_ID), assetCaptor.capture());
+		assertThat(assetCaptor.getValue().getJsonParameters().getFirst().getValue().path("responsibleServingStaff")).isEqualTo(json("""
+			[{ "firstName": "Karin", "lastName": "Lund", "dateOfBirth": "1982-05-05", "fromDate": "2026-06-01" }]
+			"""));
+	}
+
+	@Test
 	void findOrCreateAssetBuildsATobaccoPermitByTheTobaccoSchema() {
 		givenAPermitDraftFor(approval(), TOBACCO_DECISION_KEY, """
 			{ "pointOfSale": { "name": "Tobaksaffären" } }
@@ -929,6 +946,27 @@ class AssetServiceTest {
 		assertThat(attachmentCaptor.getValue().file().getBytes()).isEqualTo(pdf);
 		assertThat(attachmentCaptor.getValue().category()).isEqualTo("Tillståndsbevis");
 		verify(partyAssetsIntegrationMock, never()).createDraftAsset(any(), any(), any(), any());
+	}
+
+	@Test
+	void updateAssetReplacesTheResponsibleServingStaffOfThePermitWithTheOnesOfTheForm() {
+		givenAPermitToChange(approval(), """
+			{ "responsibleServingStaff": [{ "firstName": "Karin", "lastName": "Lund", "dateOfBirth": "1982-05-05", "fromDate": "2026-06-01" }] }
+			""", "{}");
+		when(supportManagementIntegrationMock.getErrand(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID))
+			.thenReturn(errandWithForm("aot_alcohol_serving_permit_application_permanent_serving", """
+				{ "responsibleServingStaff": [{ "firstName": "Omar", "lastName": "Haddad", "dateOfBirth": "1990-11-12", "fromDate": "2026-10-01" }] }
+				""").parameters(List.of(
+				new Parameter().key("premisesMunicipalityId").values(List.of("2281")),
+				new Parameter().key("assetId").values(List.of(ASSET_ID)))));
+		when(templatingIntegrationMock.renderPdf(eq(MUNICIPALITY_ID), eq(CERTIFICATE_TEMPLATE), any())).thenReturn("%PDF-1.7".getBytes());
+
+		assetService.updateAsset(MUNICIPALITY_ID, NAMESPACE, ERRAND_ID, ALCOHOL_SERVING_PERMIT);
+
+		verify(partyAssetsIntegrationMock).updateAsset(eq(MUNICIPALITY_ID), eq(ASSET_ID), eq(VERSION), updateCaptor.capture());
+		assertThat(updateCaptor.getValue().getJsonParameters().getFirst().getValue().path("responsibleServingStaff")).isEqualTo(json("""
+			[{ "firstName": "Omar", "lastName": "Haddad", "dateOfBirth": "1990-11-12", "fromDate": "2026-10-01" }]
+			"""));
 	}
 
 	/** A change that sets no conditions leaves those of the permit in place, on the asset and on its certificate. */

@@ -1,0 +1,27 @@
+{
+	"name": "investigation_api-json-schema-get-schema",
+	"request": {
+		"method": "GET",
+		"urlPath": "/api-json-schema/2281/schemas/2281_aot_alcohol_serving_permit_application_permanent_serving_0.13"
+	},
+	"response": {
+		"headers": {
+			"Content-Type": "application/json"
+		},
+		"jsonBody": {
+			"id": "2281_aot_alcohol_serving_permit_application_permanent_serving_0.13",
+			"value": {
+				"$schema": "https://json-schema.org/draft/2020-12/schema",
+				"title": "Stadigvarande serveringstillstånd",
+				"type": "object",
+				"properties": {
+					"responsibleServingStaff": {
+						"type": "array",
+						"title": "Serveringsansvarig personal"
+					}
+				}
+			}
+		},
+		"status": 200
+	}
+}

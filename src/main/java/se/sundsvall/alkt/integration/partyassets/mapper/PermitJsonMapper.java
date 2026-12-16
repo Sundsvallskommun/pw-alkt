@@ -25,10 +25,22 @@ public final class PermitJsonMapper {
 	private static final String CONDITIONS = "conditions";
 	private static final String DECISION = "decision";
 	private static final String MIGRATION = "migration";
+	private static final String RESPONSIBLE_SERVING_STAFF = "responsibleServingStaff";
 
 	private static final List<List<String>> FIELDS_A_CHANGE_KEEPS = List.of(List.of(ERRAND_ID), List.of(CASE_REGISTRATION_NUMBER), List.of(MIGRATION));
 
 	private PermitJsonMapper() {}
+
+	/**
+	 * The JSON parameter of the decision with the responsible serving staff of the form, or as it is when the form names
+	 * none.
+	 */
+	public static JsonNode withResponsibleServingStaff(final JsonNode decisionJson, final JsonNode form) {
+		return Optional.of(form.path(RESPONSIBLE_SERVING_STAFF))
+			.filter(staff -> staff.isArray() && !staff.isEmpty())
+			.<JsonNode>map(staff -> copyOfObject(decisionJson).set(RESPONSIBLE_SERVING_STAFF, staff.deepCopy()))
+			.orElse(decisionJson);
+	}
 
 	/**
 	 * The permit a decision grants: the JSON parameter of the decision without the fields only a decision has. The fields

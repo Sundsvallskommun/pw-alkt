@@ -67,7 +67,8 @@ phase, which waits for the decision itself.
       - `APPROVAL` or `APPROVAL_WITH_CONDITIONS`: steps 3 to 5.
       - `REJECTED`, `DISMISSED` or `INADMISSIBLE`: the phase ends and the permit stays as it is.
    3. Update asset (`UpdateAssetTask`). Puts the JSON parameter of the change decision on top of the one of the permit
-      in party-assets, replaces its permit certificate and uploads a copy of the new certificate to the errand as
+      in party-assets, replaces its persons responsible for serving when the form of the errand names any, replaces
+      its permit certificate and uploads a copy of the new certificate to the errand as
       `Tillståndsbevis <case number>.pdf`. party-assets keeps the earlier content as a revision.
    4. Send permit certificate (`SendPermitCertificateTask`). Sends the certificate as digital mail when the permit holder
       has a reachable mailbox. Without one it sends nothing, and the certificate reaches the holder through the next step

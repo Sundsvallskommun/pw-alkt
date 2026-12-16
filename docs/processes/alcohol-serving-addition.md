@@ -65,8 +65,8 @@ phase, which waits for the decision itself.
       the holder holds there. Without a choice the holder must hold exactly one. Nothing is written to licensed
       business, as an assignment would end the one of the permanent permit.
    4. Create asset (`CreateAssetTask`). Creates a separate permit in party-assets from the JSON parameter of the
-      decision, with the restaurant number and a permit certificate, and uploads a copy of the certificate to the errand
-      as `Tillståndsbevis <case number>.pdf`.
+      decision, with the persons responsible for serving from the application, the restaurant number and a permit
+      certificate, and uploads a copy of the certificate to the errand as `Tillståndsbevis <case number>.pdf`.
    5. Gateway `Partial approval?`. `PARTIAL_APPROVAL` goes through steps 6 and 7. Every other outcome goes straight to
       step 8.
    6. Create partial approval document (`CreatePartialApprovalDocumentTask`). Compares the hours and the beverages in the

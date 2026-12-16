@@ -63,9 +63,9 @@ phase, which waits for the decision itself.
    3. Resolve restaurant number (`ResolveRestaurantNumberTask`). Chooses the restaurant number at the premises in the
       decision, in this order: the number the case worker chose, a new one when the decision asks for one, the first
       free number at the address, or a new one. Assigns nothing yet.
-   4. Create asset (`CreateAssetTask`). Creates the permit in party-assets from the JSON parameter of the decision, with
-      the restaurant number and a permit certificate, and uploads a copy of the certificate to the errand as
-      `Tillståndsbevis <case number>.pdf`.
+   4. Create asset (`CreateAssetTask`). Creates the permit in party-assets from the JSON parameter of the decision,
+      with the persons responsible for serving from the application, the restaurant number and a permit certificate,
+      and uploads a copy of the certificate to the errand as `Tillståndsbevis <case number>.pdf`.
    5. Assign restaurant number (`AssignRestaurantNumberTask`). Assigns the number to the permit holder in licensed
       business. When the decision asked for a new number, it writes the number into the JSON parameter of the decision.
    6. Gateway `Partial approval?`. `PARTIAL_APPROVAL` goes through steps 7 and 8. Every other outcome goes straight to
