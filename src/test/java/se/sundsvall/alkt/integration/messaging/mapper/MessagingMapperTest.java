@@ -1,14 +1,10 @@
 package se.sundsvall.alkt.integration.messaging.mapper;
 
-import generated.se.sundsvall.messaging.Address;
 import generated.se.sundsvall.messaging.DigitalMailAttachment;
 import generated.se.sundsvall.messaging.DigitalMailParty;
 import generated.se.sundsvall.messaging.DigitalMailRequest;
 import generated.se.sundsvall.messaging.DigitalMailSender;
 import generated.se.sundsvall.messaging.DigitalMailSenderSupportInfo;
-import generated.se.sundsvall.messaging.SnailmailAttachment;
-import generated.se.sundsvall.messaging.SnailmailParty;
-import generated.se.sundsvall.messaging.SnailmailRequest;
 import generated.se.sundsvall.supportmanagement.Stakeholder;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -22,7 +18,6 @@ import static generated.se.sundsvall.messaging.DigitalMailAttachment.ContentType
 import static generated.se.sundsvall.messaging.DigitalMailRequest.ContentTypeEnum.TEXT_PLAIN;
 import static org.assertj.core.api.Assertions.assertThat;
 import static se.sundsvall.alkt.integration.messaging.mapper.MessagingMapper.toDigitalMailRequest;
-import static se.sundsvall.alkt.integration.messaging.mapper.MessagingMapper.toSnailmailRequest;
 
 class MessagingMapperTest {
 
@@ -54,56 +49,5 @@ class MessagingMapperTest {
 				.contentType(APPLICATION_PDF)
 				.content(Base64.getEncoder().encodeToString(CERTIFICATE))
 				.filename(FILE_NAME))));
-	}
-
-	@Test
-	void toSnailmailRequestToACompanyCarriesTheOrganizationNameAndTheAddress() {
-		final var permitHolder = new Stakeholder()
-			.externalId(PARTY_ID)
-			.organizationName("Restaurang Norrsken AB")
-			.firstName("Anna")
-			.lastName("Svensson")
-			.careOf("Anna Svensson")
-			.address("Storgatan 12")
-			.zipCode("852 30")
-			.city("Sundsvall")
-			.country("Sverige");
-
-		final var result = toSnailmailRequest(permitHolder, DEPARTMENT, FILE_NAME, CERTIFICATE);
-
-		assertThat(result).isEqualTo(new SnailmailRequest()
-			.party(new SnailmailParty().partyId(PARTY_ID))
-			.address(new Address()
-				.organizationName("Restaurang Norrsken AB")
-				.careOf("Anna Svensson")
-				.address("Storgatan 12")
-				.zipCode("852 30")
-				.city("Sundsvall")
-				.country("Sverige"))
-			.department(DEPARTMENT)
-			.attachments(List.of(new SnailmailAttachment()
-				.filename(FILE_NAME)
-				.contentType("application/pdf")
-				.content(Base64.getEncoder().encodeToString(CERTIFICATE)))));
-	}
-
-	@Test
-	void toSnailmailRequestToAPersonCarriesTheFirstAndLastName() {
-		final var permitHolder = new Stakeholder()
-			.externalId(PARTY_ID)
-			.firstName("Erik")
-			.lastName("Lindqvist")
-			.address("Storgatan 12")
-			.zipCode("852 30")
-			.city("Sundsvall");
-
-		final var result = toSnailmailRequest(permitHolder, DEPARTMENT, FILE_NAME, CERTIFICATE);
-
-		assertThat(result.getAddress()).isEqualTo(new Address()
-			.firstName("Erik")
-			.lastName("Lindqvist")
-			.address("Storgatan 12")
-			.zipCode("852 30")
-			.city("Sundsvall"));
 	}
 }

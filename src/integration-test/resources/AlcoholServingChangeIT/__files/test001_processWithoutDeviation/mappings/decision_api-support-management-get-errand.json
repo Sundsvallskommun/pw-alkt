@@ -42,6 +42,22 @@
 					]
 				}
 			],
+			"jsonParameters": [
+				{
+					"key": "aot_alcohol_serving_permit_application_permanent_serving",
+					"schemaId": "2281_aot_alcohol_serving_permit_application_permanent_serving_0.13",
+					"value": {
+						"responsibleServingStaff": [
+							{
+								"firstName": "Omar",
+								"lastName": "Haddad",
+								"dateOfBirth": "1990-11-12",
+								"fromDate": "2026-10-01"
+							}
+						]
+					}
+				}
+			],
 			"stakeholders": [
 				{
 					"role": "PRIMARY",

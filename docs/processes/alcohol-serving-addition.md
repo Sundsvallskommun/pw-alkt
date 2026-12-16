@@ -65,8 +65,8 @@ phase, which waits for the decision itself.
       the holder holds there. Without a choice the holder must hold exactly one. Nothing is written to licensed
       business, as an assignment would end the one of the permanent permit.
    4. Create asset (`CreateAssetTask`). Creates a separate permit in party-assets from the JSON parameter of the
-      decision, with the restaurant number and a permit certificate, and uploads a copy of the certificate to the errand
-      as `Tillståndsbevis <case number>.pdf`.
+      decision, with the persons responsible for serving from the application, the restaurant number and a permit
+      certificate, and uploads a copy of the certificate to the errand as `Tillståndsbevis <case number>.pdf`.
    5. Gateway `Partial approval?`. `PARTIAL_APPROVAL` goes through steps 6 and 7. Every other outcome goes straight to
       step 8.
    6. Create partial approval document (`CreatePartialApprovalDocumentTask`). Compares the hours and the beverages in the
@@ -75,9 +75,10 @@ phase, which waits for the decision itself.
       in [ADR 0001](../adr/0001-partial-approval-document-after-the-permit.md).
    7. Publish partial approval document (`PublishDocumentTask`, input parameters `message` = `partial-approval-decision` and
       `documentTitle` = `Beslut om delvis bifall`). Sends the document in the external conversation of the errand, which
-      the customer reads on Mina sidor. It is not sent as digital mail or as a letter.
+      the customer reads on Mina sidor. It is not sent as digital mail.
    8. Send permit certificate (`SendPermitCertificateTask`). Sends the certificate as digital mail when the permit holder
-      has a reachable mailbox, and otherwise as a letter to the address on the errand.
+      has a reachable mailbox. Without one it sends nothing, and the certificate reaches the holder through the next step
+      only.
    9. Publish permit certificate (`PublishDocumentTask`, input parameters `message` = `permit-certificate` and
       `documentTitle` = `Tillståndsbevis`). Sends the copy of the certificate on the errand in the same conversation.
 5. Follow up (`follow_up_phase`)
@@ -189,7 +190,7 @@ What is special in this process:
   is not on the errand. A rerun finds the message in the conversation by its text and does not send it again.
 - Send permit certificate raises an incident when `permitCertificateDelivery` already holds `PENDING`, which means an
   earlier attempt does not know whether the certificate went out. The incident message says how to set or remove the
-  parameter. It also raises one when the permit holder has neither a reachable mailbox nor a complete name and address.
+  parameter. A permit holder without a reachable mailbox is not a failure.
 
 A step on an incident gets one more attempt when Support Management sends an `UPDATE` event with `eventSubType`
 `ERRAND`, `DECISION` or `PROCESS` for the errand.

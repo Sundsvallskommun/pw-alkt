@@ -1,14 +1,14 @@
 # messaging
 
 pw-alkt uses messaging for two things: it posts an alert to Slack when a step stops on an incident or is skipped after
-failing, and it sends the permit certificate to the permit holder as digital mail or as a letter.
+failing, and it sends the permit certificate to the permit holder as digital mail.
 
 ## Used by
 
-|                                    Class                                    |                                           Called from                                           |                     What it sends                      |
-|-----------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------|--------------------------------------------------------|
-| `src/main/java/se/sundsvall/alkt/businesslogic/handler/FailureHandler.java` | every worker, when a step stops on an incident or a skippable step is skipped because it failed | a Slack message                                        |
-| `src/main/java/se/sundsvall/alkt/service/PermitCertificateService.java`     | `SendPermitCertificateTask`                                                                     | the permit certificate, as digital mail or as a letter |
+|                                    Class                                    |                                           Called from                                           |              What it sends              |
+|-----------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------|-----------------------------------------|
+| `src/main/java/se/sundsvall/alkt/businesslogic/handler/FailureHandler.java` | every worker, when a step stops on an incident or a skippable step is skipped because it failed | a Slack message                         |
+| `src/main/java/se/sundsvall/alkt/service/PermitCertificateService.java`     | `SendPermitCertificateTask`                                                                     | the permit certificate, as digital mail |
 
 `SendPermitCertificateTask` runs in [alcohol-serving](../processes/alcohol-serving.md),
 [alcohol-serving-addition](../processes/alcohol-serving-addition.md),
@@ -22,8 +22,6 @@ failing, and it sends the permit certificate to the permit holder as digital mai
 | `POST /{municipalityId}/slack`                                         | the alert. The body carries the Slack token, the channel and the message.                               |
 | `POST /{municipalityId}/{organizationNumber}/mailboxes`                | whether the permit holder (by party id) has a reachable digital mailbox                                 |
 | `POST /{municipalityId}/{organizationNumber}/digital-mail?async=false` | the certificate as digital mail, with the subject and body of the process's letter and the support info |
-| `POST /{municipalityId}/snail-mail?batchId=`                           | the certificate as a letter to the permit holder's address, in a batch of its own                       |
-| `POST /{municipalityId}/snail-mail/batch/{batchId}`                    | sends that batch off at once                                                                            |
 
 `organizationNumber` is the sender, `permit-certificate.organization-number`. The alert goes to the municipality of the
 process instance.
@@ -62,15 +60,13 @@ request body.
 - The alert reads `[municipalityId][namespace][processKey] Incident in <activity> for errand <errandId> (process
   instance <id>): <description>`, or `Skipped` for a skipped step. The description carries no response text from
   another service (`src/main/java/se/sundsvall/alkt/util/FailureDescription.java`).
-- Each letter gets a new batch id. If sending the batch off fails, that is only logged, as the letter is already in the
-  batch.
-- The certificate goes as digital mail when the holder has a reachable mailbox. It goes as a letter when there is no
-  mailbox, or when the digital mail was refused, not delivered or has an unknown outcome. Without a mailbox and without
-  a complete name and address the step fails without retry.
+- The certificate goes as digital mail when the holder has a reachable mailbox. Without one nothing is
+  sent through messaging, and the certificate reaches the holder only through the next step, which publishes it to Mina
+  sidor for every holder.
 - Before it sends, the step writes `PENDING` to the errand parameter `permitCertificateDelivery` in Support Management,
-  and after it writes the channel and the message id. A run that finds `PENDING` does not send again. It stops on an
+  and after it writes `DIGITAL_MAIL` and the message id. A run that finds `PENDING` does not send again. It stops on an
   incident that asks the case worker to check in messaging whether the certificate arrived.
 - A 4xx, an open circuit or an undelivered result means the send went nowhere. The marker is removed and the step is
-  retried, unless a digital mail before it may have gone out. Any other failure keeps the marker and raises the
+  retried. Any other failure keeps the marker and raises the
   incident at once.
 

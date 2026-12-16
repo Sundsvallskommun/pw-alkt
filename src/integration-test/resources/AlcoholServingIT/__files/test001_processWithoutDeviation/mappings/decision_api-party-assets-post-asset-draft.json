@@ -127,6 +127,12 @@
 					"expression": "$.jsonParameters[0].value.categoryCode",
 					"equalTo": "21"
 				}
+			},
+			{
+				"matchesJsonPath": {
+					"expression": "$.jsonParameters[0].value.responsibleServingStaff",
+					"equalToJson": "[{\"firstName\":\"Karin\",\"lastName\":\"Lund\",\"dateOfBirth\":\"1982-05-05\",\"fromDate\":\"2026-06-01\"}]"
+				}
 			}
 		]
 	},

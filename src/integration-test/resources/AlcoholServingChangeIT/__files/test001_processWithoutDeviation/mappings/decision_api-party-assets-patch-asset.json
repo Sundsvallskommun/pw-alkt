@@ -149,6 +149,12 @@
 					"expression": "$.jsonParameters[0].value.decision.replacesDecision",
 					"absent": true
 				}
+			},
+			{
+				"matchesJsonPath": {
+					"expression": "$.jsonParameters[0].value.responsibleServingStaff",
+					"equalToJson": "[{\"firstName\":\"Omar\",\"lastName\":\"Haddad\",\"dateOfBirth\":\"1990-11-12\",\"fromDate\":\"2026-10-01\"}]"
+				}
 			}
 		]
 	},

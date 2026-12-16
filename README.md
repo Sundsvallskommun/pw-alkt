@@ -131,10 +131,13 @@ A permit is built from the JSON parameter of its decision in Support Management,
 or `aot_tobacco_decision`, and saved in party-assets as a JSON parameter by the schema `aot_alcohol_party_asset` or
 `aot_tobacco_party_asset`. The process sets what it owns: `errandId`, `caseRegistrationNumber`, the restaurant number
 and the conditions from the terms of the decision. It leaves out what only a decision has, `premises.newRestaurantNumber`
-and `decision.clauses`. A change puts the JSON parameter of the change decision on top of the one of the permit, and
-leaves `errandId`, `caseRegistrationNumber`, `migration` and the restaurant number as they are. A list in the change
-replaces the permit's, an empty list counts as left out, and only null removes a list. The certificate is rendered from
-the JSON parameter. A decision without its JSON parameter, and a JSON parameter party-assets refuses, raise an incident.
+and `decision.clauses`. The persons responsible for serving, `responsibleServingStaff`, are taken from the form of the
+errand, and from the decision only when the form names none. A change puts the JSON parameter of the change decision on
+top of the one of the permit, and leaves `errandId`, `caseRegistrationNumber`, `migration` and the restaurant number as
+they are. A list in the change replaces the permit's, an empty list counts as left out, and only null removes a list.
+The form of a change must therefore name every person responsible for serving, not only a new one. The certificate is
+rendered from the JSON parameter. A decision without its JSON parameter, and a JSON parameter party-assets refuses,
+raise an incident.
 
 The certificate is attached to the permit in party-assets, and once it is there a copy is uploaded to the errand as an
 attachment of its own, named `Tillståndsbevis <case number>.pdf` with a `/` or `\` of the case number as `-`, its quotes
@@ -144,11 +147,10 @@ a copy uploaded since the decision was created and uploads no second one, and a 
 copies the certificate party-assets holds. party-assets also links the permit to the errand by a relation as the permit
 is created.
 
-The process then sends the certificate to the permit holder. It goes as digital mail when messaging finds a reachable
-mailbox, and otherwise as a letter to the name and address on the errand. A digital mail that fails goes as a letter
-instead when the address is complete, so in the worst case the holder gets both. A holder with neither a mailbox nor a
-complete address raises an incident. The errand parameter `permitCertificateDelivery` keeps the channel and the message
-id in messaging, so a rerun sends nothing. It holds `PENDING` from just before the send. When the answer from messaging
+The process then sends the certificate to the permit holder as digital mail when messaging finds a reachable mailbox. A
+holder without one gets the certificate on Mina sidor only, where the next step publishes it for every holder. The
+errand parameter `permitCertificateDelivery` keeps `DIGITAL_MAIL` and the message id in messaging, so a
+rerun sends nothing. It holds `PENDING` from just before the send. When the answer from messaging
 does not tell whether the certificate went out, `PENDING` stays and the step raises an incident instead of sending
 again. The incident says how to set or remove the parameter.
 
@@ -324,7 +326,7 @@ Configuration is crucial for the application to run successfully. Ensure all nec
   A step listed under `steps` needs its `done`, `retry` and `failed` texts, or the service does not start. A step or
   phase without an entry is logged under its name in the model. `application-it.yaml` holds the full set. A key with an
   underscore must be in brackets. `done-variants` gives a step one done text per way it went, as
-  `[external_task_send_permit_certificate]` does with `digital-mail` and `snail-mail`.
+  `[external_task_send_permit_certificate]` does with `digital-mail` and `no-mailbox`.
 
 ### Additional Notes
 

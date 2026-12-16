@@ -16,6 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static se.sundsvall.alkt.integration.partyassets.mapper.PermitJsonMapper.toChangedPermit;
 import static se.sundsvall.alkt.integration.partyassets.mapper.PermitJsonMapper.toGrantedPermit;
+import static se.sundsvall.alkt.integration.partyassets.mapper.PermitJsonMapper.withResponsibleServingStaff;
 import static se.sundsvall.alkt.service.model.PermitSchema.ALCOHOL;
 import static se.sundsvall.alkt.service.model.PermitSchema.TOBACCO;
 
@@ -23,6 +24,39 @@ class PermitJsonMapperTest {
 
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 	private static final String ERRAND_ID = "3f2504e0-4f89-41d3-9a0c-0305e82c3301";
+
+	@Test
+	void withResponsibleServingStaffTakesTheOnesOfTheFormBeforeTheOnesOfTheDecision() {
+		final var decision = json("""
+			{ "categoryCode": "21", "responsibleServingStaff": [{ "firstName": "Karin", "lastName": "Lund" }] }
+			""");
+		final var form = json("""
+			{ "responsibleServingStaff": [{ "firstName": "Omar", "lastName": "Haddad", "dateOfBirth": "1990-11-12", "fromDate": "2026-10-01" }] }
+			""");
+		final var decisionBefore = decision.deepCopy();
+
+		final var result = withResponsibleServingStaff(decision, form);
+
+		assertThat(result).isEqualTo(json("""
+			{
+			  "categoryCode": "21",
+			  "responsibleServingStaff": [{ "firstName": "Omar", "lastName": "Haddad", "dateOfBirth": "1990-11-12", "fromDate": "2026-10-01" }]
+			}
+			"""));
+		assertThat(decision).isEqualTo(decisionBefore);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+		"{}", "{ \"responsibleServingStaff\": [] }", "{ \"responsibleServingStaff\": null }"
+	})
+	void withResponsibleServingStaffLeavesTheDecisionAsItIsWhenTheFormNamesNone(final String form) {
+		final var decision = json("""
+			{ "responsibleServingStaff": [{ "firstName": "Karin", "lastName": "Lund" }] }
+			""");
+
+		assertThat(withResponsibleServingStaff(decision, json(form))).isEqualTo(decision);
+	}
 
 	@Test
 	void toGrantedPermitTakesTheDecisionAndSetsWhatTheProcessOwns() {

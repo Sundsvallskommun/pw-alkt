@@ -2,6 +2,11 @@
 
 Every change to the service, newest date first. One short line per change.
 
+## 2026-12-16
+
+- Put the persons responsible for serving from the application on the serving permit.
+- Stop sending the permit certificate as a letter, so a permit holder without a reachable mailbox gets it on Mina sidor only, and replace the done text `snail-mail` under `process-log` with `no-mailbox`.
+
 ## 2026-12-15
 
 - Support the decision outcome `PARTIAL_APPROVAL` for new serving permits and additions, with a document on what differs from the application sent to Mina sidor.
